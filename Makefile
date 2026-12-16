@@ -39,7 +39,7 @@ k8sApply:
 	kubectl apply -f kubernetes
 
 k8sDelete:
-	kubectl delete -f kubernetes
+	kubectl delete --ignore-not-found -f kubernetes
 
 k8sup:
 	minikube service python
