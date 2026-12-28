@@ -1,5 +1,5 @@
 {% extends "split_page.html" %}
-{% from "macros.html" import chip_list %}
+{% from "macros.html" import chip_list, modifier_chips %}
 {% block title %}Race Info{% endblock title %}
 {% block left %}
   <form class="fields">
@@ -15,10 +15,7 @@
 {% block right %}
   {% if race %}
     <h2>{{ race.name }}</h2>
-    <h3>Stats</h3>
-    <ul class="chips">
-      {% for ability, bonus in race.ability_bonuses|dictsort %}<li>{{ ability }} {{ "%+d"|format(bonus) }}</li>{% endfor %}
-    </ul>
+    {{ modifier_chips("Stats", race.ability_bonuses) }}
     {{ chip_list("Traits", race.traits) }}
     {{ chip_list("Languages", race.languages) }}
     {{ chip_list("Speed", [race.speed]) }}

@@ -133,13 +133,29 @@ def test_empty_table_links_to_the_create_form(client) -> None:
     assert "<table>" not in page
 
 
-def test_sheet_keeps_its_own_styles(client) -> None:
-    """Test that the styles for the other pages don't reach the character sheet."""
+def test_charsheet_form_is_outside_the_modern_styles(client) -> None:
+    """Test that nothing around the charsheet form has the class that restyles it."""
     client.post("/characters", data=MANUAL_ELF)
-    sheet = client.get("/characters/1").text
-    assert "sheet.css" in sheet
-    assert "pages.css" not in sheet
-    assert "pages.css" in client.get("/roll").text
+    before_form, after_form = client.get("/characters/1").text.split('<form class="charsheet"')
+    assert 'class="ui"' not in before_form
+    assert 'class="ui"' in after_form.split("</form>")[1]
+
+
+def test_sheet_sections(client) -> None:
+    """Test the sections under the charsheet form."""
+    client.post("/characters", data=MANUAL_ELF)
+    page = client.get("/characters/1").text
+    text = [" ".join(re.sub(r"<[^>]*>", " ", part).split()) for part in page.split("<summary>")[2:]]
+    stats = "Stats Charisma 10 (+0) Constitution 10 (+0) Dexterity 12 (+1) Intelligence 11 (+0) Strength 10 (+0) Wisdom 10 (+0)"
+    hp = load_character(1).hp
+    assert text[0] == f"Basic Info Race Elf Class Ranger {stats}"
+    assert text[1].startswith(
+        f"All Details Name Legolas Race Elf Class Ranger Level 1 HP {hp} AC 11 Initiative 1 Proficiency Bonus 2 "
+    )
+    assert "Trance Proficiencies Animal Handling" in text[1]
+    assert f"{stats} Skills Acrobatics +1 " in text[1]
+    assert text[2] == "Character ID 1"
+    assert text[3].startswith("Roll Check Stat Check")
 
 
 @pytest.mark.parametrize(

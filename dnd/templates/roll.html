@@ -29,7 +29,7 @@
     <h2>
       Rolling {{ num_dice }}d{{ num_sides }} {{ "-" if modifier < 0 else "+" }} {{ modifier|abs }}
     </h2>
-    <p class="total">
+    <p class="roll-total">
       Total Roll with Modifier <strong>{{ rolls|sum + modifier }}</strong>
     </p>
     <h3>Individual Rolls</h3>

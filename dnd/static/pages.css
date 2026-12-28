@@ -1,4 +1,4 @@
-/* For every page except the character sheet */
+/* Fonts and element rules only apply inside .ui, so they can't change the charsheet form */
 :root {
   --accent: #b91c1c;
   --accent-dark: #991b1b;
@@ -13,26 +13,28 @@
   max-width: 960px;
   margin: 0 auto;
   padding: 32px 16px 64px;
+}
+.ui {
   color: var(--text);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
-.page *,
-.page *::before {
+.ui,
+.ui * {
   box-sizing: border-box;
 }
-h1 {
+:where(.ui) h1 {
   margin: 0 0 24px;
   font-size: 30px;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
-h2 {
+:where(.ui) h2 {
   margin: 0 0 16px;
   font-size: 22px;
   line-height: 1.3;
 }
-h3 {
+:where(.ui) h3 {
   margin: 24px 0 8px;
   color: var(--muted);
   font-size: 14px;
@@ -87,14 +89,14 @@ h3 {
 .stats[hidden] {
   display: none;
 }
-label {
+:where(.ui) label {
   display: block;
   margin-bottom: 6px;
   font-size: 14px;
   font-weight: 600;
 }
-input,
-select {
+:where(.ui) input,
+:where(.ui) select {
   width: 100%;
   height: 44px;
   padding: 0 12px;
@@ -123,8 +125,8 @@ select {
   padding: 5px 12px;
   font-size: 14px;
 }
-input:focus-visible,
-select:focus-visible,
+:where(.ui) input:focus-visible,
+:where(.ui) select:focus-visible,
 .button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -147,11 +149,11 @@ select:focus-visible,
 }
 
 /* Dice results */
-.total {
+.roll-total {
   margin: 0;
   color: var(--muted);
 }
-.total strong {
+.roll-total strong {
   display: block;
   color: var(--text);
   font-size: 64px;
@@ -187,42 +189,113 @@ select:focus-visible,
   color: var(--accent-dark);
 }
 
+/* Named values, such as HP and AC */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.facts div {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: var(--subtle);
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.facts dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Sections that open and close. Don't set fonts or colors on .panel: the charsheet form would inherit them. */
+.panel {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+}
+.panel > summary {
+  padding: 16px 24px;
+  border-radius: 12px;
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel > summary:hover {
+  background-color: var(--subtle);
+}
+.panel > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.panel > .ui {
+  padding: 8px 24px 24px;
+  overflow-wrap: anywhere;
+}
+.charsheet-panel {
+  padding-bottom: 24px;
+  overflow-x: auto;
+}
+
+/* Roll checks */
+.roll-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.roll-check select {
+  width: 220px;
+}
+.roll-result {
+  min-height: 1.5em;
+  margin-top: 16px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
 /* Character table */
 .table-card {
   padding: 0;
   overflow-x: auto;
 }
-table {
+:where(.ui) table {
   width: 100%;
   border-collapse: collapse;
   overflow-wrap: normal;
   font-variant-numeric: tabular-nums;
 }
-th,
-td {
+:where(.ui) th,
+:where(.ui) td {
   padding: 12px;
   border-bottom: 1px solid var(--border);
   text-align: left;
 }
-th {
+:where(.ui) th {
   background-color: var(--subtle);
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
 }
-td:nth-child(2) {
+:where(.ui) td:nth-child(2) {
   min-width: 140px;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
 /* The six ability scores */
-:is(th, td):nth-child(n + 5):nth-child(-n + 10) {
+:where(.ui) :is(th, td):nth-child(n + 5):nth-child(-n + 10) {
   text-align: right;
 }
-tbody tr:last-child td {
+:where(.ui) tbody tr:last-child td {
   border-bottom: 0;
 }
-tbody tr:hover {
+:where(.ui) tbody tr:hover {
   background-color: #fafafa;
 }
 

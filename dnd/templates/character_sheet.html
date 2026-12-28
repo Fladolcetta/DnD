@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% from "macros.html" import modifier_list, stat_list, titled_list %}
+{% from "macros.html" import chip_list, facts, modifier_chips, stat_chips %}
 {% block title %}Character Sheet{% endblock title %}
-{% block styles %}
+{# No viewport tag: phones zoom out to fit the fixed-width form #}
+{% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='sheet.css') }}" />
-{% endblock styles %}
+{% endblock head %}
 {% block content %}
-  <div class="character_sheet">
-    <button type="button" class="collapsible">Character Sheet</button>
-    <div class="content_shown">
+  <div class="page">
+    <details class="panel charsheet-panel" open>
+      <summary>Character Sheet</summary>
       <form class="charsheet" id="sheet">
         <header>
           <section class="charname">
@@ -258,61 +259,67 @@
           </section>
         </main>
       </form>
-    </div>
-    <button type="button" class="collapsible">Basic Info</button>
-    <div class="content">
-      <p><b>Race</b>: {{ character.race }}</p>
-      <p><b>Class</b>: {{ character.dnd_class }}</p>
-      {{ stat_list(character) }}
-    </div>
-    <button type="button" class="collapsible">All Details</button>
-    <div class="content">
-      <p><b>Name</b>: {{ character.name }}</p>
-      <p><b>Race</b>: {{ character.race }}</p>
-      <p><b>Class</b>: {{ character.dnd_class }}</p>
-      <p><b>Level</b>: {{ character.level }}</p>
-      <p><b>HP</b>: {{ character.hp }}</p>
-      <p><b>AC</b>: {{ character.ac }}</p>
-      <p><b>Initiative</b>: {{ character.initiative }}</p>
-      <p><b>Proficiency Bonus</b>: {{ character.proficiency_bonus }}</p>
-      <p><b>Passive Perception</b>: {{ character.passive_perception }}</p>
-      <p><b>Hit Die</b>: {{ character.hit_die }}</p>
-      <p><b>Speed</b>: {{ character.speed }}</p>
-      {{ titled_list("Languages", character.languages) }}
-      {{ titled_list("Traits", character.traits) }}
-      {{ titled_list("Proficiencies", character.skill_proficiencies) }}
-      {{ stat_list(character) }}
-      {{ modifier_list("Skills", character.all_skills) }}
-      {{ modifier_list("Saving Throws", character.saving_throws) }}
-    </div>
-    <button type="button" class="collapsible">Character ID</button>
-    <div class="content">{{ character.char_id }}</div>
-    <button type="button" class="collapsible">Roll Check</button>
-    <div class="content"
-         id="roll_check"
-         data-url="{{ url_for('pages.roll_check', char_id=character.char_id) }}">
-      <select id="check_type">
-        <option value="stat">Stat Check</option>
-        <option value="skill">Skill Check</option>
-        <option value="save">Saving Throw</option>
-        <option value="death">Death Save</option>
-      </select>
-      <select id="stat_select">
-        {% for ability in character.stats %}
-          <option value="{{ ability }}">{{ ability }}</option>
-        {% endfor %}
-      </select>
-      <select id="skill_select" hidden>
-        {% for skill in character.all_skills %}
-          <option value="{{ skill }}">{{ skill }}</option>
-        {% endfor %}
-      </select>
-      <button type="button" id="roll_button">Submit</button>
-      <div id="roll_result"></div>
-    </div>
+    </details>
+    <details class="panel">
+      <summary>Basic Info</summary>
+      <div class="ui">
+        {{ facts([("Race", character.race), ("Class", character.dnd_class)]) }}
+        {{ stat_chips(character) }}
+      </div>
+    </details>
+    <details class="panel">
+      <summary>All Details</summary>
+      <div class="ui">
+        {{ facts([
+          ("Name", character.name),
+          ("Race", character.race),
+          ("Class", character.dnd_class),
+          ("Level", character.level),
+          ("HP", character.hp),
+          ("AC", character.ac),
+          ("Initiative", character.initiative),
+          ("Proficiency Bonus", character.proficiency_bonus),
+          ("Passive Perception", character.passive_perception),
+          ("Hit Die", character.hit_die),
+          ("Speed", character.speed),
+        ]) }}
+        {{ chip_list("Languages", character.languages) }}
+        {{ chip_list("Traits", character.traits) }}
+        {{ chip_list("Proficiencies", character.skill_proficiencies) }}
+        {{ stat_chips(character) }}
+        {{ modifier_chips("Skills", character.all_skills) }}
+        {{ modifier_chips("Saving Throws", character.saving_throws) }}
+      </div>
+    </details>
+    <details class="panel">
+      <summary>Character ID</summary>
+      <div class="ui">{{ character.char_id }}</div>
+    </details>
+    <details class="panel">
+      <summary>Roll Check</summary>
+      <div class="ui"
+           id="roll_check"
+           data-url="{{ url_for('pages.roll_check', char_id=character.char_id) }}">
+        <div class="roll-check">
+          <select id="check_type" aria-label="Check type">
+            <option value="stat">Stat Check</option>
+            <option value="skill">Skill Check</option>
+            <option value="save">Saving Throw</option>
+            <option value="death">Death Save</option>
+          </select>
+          <select id="stat_select" aria-label="Ability">
+            {% for ability in character.stats %}<option value="{{ ability }}">{{ ability }}</option>{% endfor %}
+          </select>
+          <select id="skill_select" aria-label="Skill" hidden>
+            {% for skill in character.all_skills %}<option value="{{ skill }}">{{ skill }}</option>{% endfor %}
+          </select>
+          <button class="button" type="button" id="roll_button">Roll</button>
+        </div>
+        <div class="roll-result" id="roll_result" role="status"></div>
+      </div>
+    </details>
   </div>
 {% endblock content %}
 {% block scripts %}
-  <script src="{{ url_for('static', filename='sheet.js') }}"></script>
   <script src="{{ url_for('static', filename='roll_check.js') }}"></script>
 {% endblock scripts %}

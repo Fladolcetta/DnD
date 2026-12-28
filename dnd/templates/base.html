@@ -6,10 +6,10 @@
     <meta name="description" content="A simple tool for Dungeons and Dragons" />
     <title>Frank's Dnd Tool - {% block title %}{% endblock title %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}" />
-    {% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='pages.css') }}" />
+    {% block head %}
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <link rel="stylesheet" href="{{ url_for('static', filename='pages.css') }}" />
-    {% endblock styles %}
+    {% endblock head %}
   </head>
   <body>
     <nav class="topnav">
