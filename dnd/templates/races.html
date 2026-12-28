@@ -1,30 +1,25 @@
 {% extends "split_page.html" %}
-{% from "macros.html" import modifier_list, titled_list %}
+{% from "macros.html" import chip_list, modifier_chips %}
 {% block title %}Race Info{% endblock title %}
 {% block left %}
-  <form>
-    <p>
-      <label for="race">Race:</label>
-      <br />
+  <form class="fields">
+    <div>
+      <label for="race">Race</label>
       <select id="race" name="race">
-        {% for name in races %}
-          <option value="{{ name }}">{{ name }}</option>
-        {% endfor %}
+        {% for name in races %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
       </select>
-    </p>
-    <p>
-      <label for="submit">Show Race:</label>
-      <br />
-      <input type="submit" id="submit" name="submit" value="submit" />
-    </p>
+    </div>
+    <button class="button" type="submit" name="submit" value="submit">Show Race</button>
   </form>
 {% endblock left %}
 {% block right %}
   {% if race %}
     <h2>{{ race.name }}</h2>
-    {{ modifier_list("Stats", race.ability_bonuses) }}
-    {{ titled_list("Traits", race.traits) }}
-    {{ titled_list("Languages", race.languages) }}
-    <p><b>Speed</b>: {{ race.speed }}</p>
+    {{ modifier_chips("Stats", race.ability_bonuses) }}
+    {{ chip_list("Traits", race.traits) }}
+    {{ chip_list("Languages", race.languages) }}
+    {{ chip_list("Speed", [race.speed]) }}
+  {% else %}
+    <p class="hint">Choose a race to see its details.</p>
   {% endif %}
 {% endblock right %}

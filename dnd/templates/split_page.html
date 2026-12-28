@@ -1,21 +1,16 @@
 {% extends "base.html" %}
-{% block styles %}
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='container.css') }}" />
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='left_and_right.css') }}" />
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='inputs.css') }}" />
-{% endblock styles %}
 {% block content %}
-  <div class="container">
-    <div class="left">
-      {% block left %}
-      {% endblock left %}
+  <main class="page ui">
+    <h1>{{ self.title() }}</h1>
+    <div class="split">
+      <div class="card">
+        {% block left %}
+        {% endblock left %}
+      </div>
+      <div class="card right">
+        {% block right %}
+        {% endblock right %}
+      </div>
     </div>
-    <div class="right">
-      {% block right %}
-      {% endblock right %}
-    </div>
-  </div>
+  </main>
 {% endblock content %}

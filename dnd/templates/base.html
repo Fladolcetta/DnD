@@ -5,18 +5,14 @@
     <meta name="keywords" content="dnd, d&d, dungeons and dragons" />
     <meta name="description" content="A simple tool for Dungeons and Dragons" />
     <title>Frank's Dnd Tool - {% block title %}{% endblock title %}</title>
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='topnav.css') }}" />
-    {% block styles %}
-    {% endblock styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='pages.css') }}" />
+    {% block head %}
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {% endblock head %}
   </head>
-  <style>
-    body {
-      background-color: lightgrey;
-    }
-  </style>
   <body>
-    <div class="topnav">
+    <nav class="topnav">
       {% set current = {"pages.show_character": "pages.new_character"}.get(request.endpoint, request.endpoint) %}
       {% for endpoint, label in [
         ("pages.roll", "Roll Dice"),
@@ -28,7 +24,7 @@
         <a href="{{ url_for(endpoint) }}"
            {% if endpoint == current %}class="active"{% endif %}>{{ label }}</a>
       {% endfor %}
-    </div>
+    </nav>
     {% block content %}
     {% endblock content %}
     {% block scripts %}

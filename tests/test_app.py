@@ -37,16 +37,16 @@ def test_home_redirects_to_roll(client) -> None:
 
 def visible_text(html) -> str:
     """Return the text of the right-hand panel, on one line."""
-    panel = html.split('<div class="right">')[1]
+    panel = html.split('<div class="card right">')[1]
     return " ".join(re.sub(r"<[^>]*>", " ", panel).split())
 
 
 @pytest.mark.parametrize(
     ("modifier", "rolls", "expected"),
     [
-        ("1", [6, 5], "Rolling 2d6 + 1 Total Roll with Modifier : 12 Individual Rolls: - 6 - 5 Critical Success!"),
-        ("-3", [1, 5], "Rolling 2d6 - 3 Total Roll with Modifier : 3 Individual Rolls: - 1 - 5 Critical Fail!"),
-        ("", [2, 5], "Rolling 2d6 + 0 Total Roll with Modifier : 7 Individual Rolls: - 2 - 5"),
+        ("1", [6, 5], "Rolling 2d6 + 1 Total Roll with Modifier 12 Individual Rolls 6 5 Critical Success!"),
+        ("-3", [1, 5], "Rolling 2d6 - 3 Total Roll with Modifier 3 Individual Rolls 1 5 Critical Fail!"),
+        ("", [2, 5], "Rolling 2d6 + 0 Total Roll with Modifier 7 Individual Rolls 2 5"),
     ],
 )
 def test_roll_shows_the_result(client, monkeypatch, modifier, rolls, expected) -> None:
@@ -89,18 +89,18 @@ def test_roll_rejects_bad_input(client, query, message) -> None:
 def test_race_details(client) -> None:
     """Test one race in full."""
     assert visible_text(client.get("/races?submit=submit&race=Elf").text) == (
-        "Elf Stats: - Dexterity: +2 - Intelligence: +1 "
-        "Traits: - Darkvision - Keen Senses - Fey Ancestry - Trance "
-        "Languages: - Common - Elvish Speed : 30"
+        "Elf Stats Dexterity +2 Intelligence +1 "
+        "Traits Darkvision Keen Senses Fey Ancestry Trance "
+        "Languages Common Elvish Speed 30"
     )
 
 
 def test_class_details(client) -> None:
     """Test one class in full."""
     assert visible_text(client.get("/classes?submit=submit&character_class=Wizard").text) == (
-        "Wizard Primary Stat: - Intelligence Hit Die : 6 "
-        "Skill Proficiencies: - Arcana - History - Insight - Investigation - Medicine - Religion "
-        "Saving Throw Proficiencies: - Intelligence - Wisdom"
+        "Wizard Primary Stat Intelligence Hit Die 6 "
+        "Skill Proficiencies Arcana History Insight Investigation Medicine Religion "
+        "Saving Throw Proficiencies Intelligence Wisdom"
     )
 
 
@@ -113,10 +113,49 @@ def test_every_race_and_class_has_a_page(client) -> None:
         assert f"<h2>{name}</h2>" in client.get("/classes", query_string=query).text
 
 
-@pytest.mark.parametrize("path", ["/roll", "/races", "/classes"])
-def test_nothing_is_shown_before_submitting(client, path) -> None:
-    """Test that the right-hand panel starts empty."""
-    assert visible_text(client.get(path).text) == ""
+@pytest.mark.parametrize(
+    ("path", "hint"),
+    [
+        ("/roll", "Choose your dice, then roll."),
+        ("/races", "Choose a race to see its details."),
+        ("/classes", "Choose a class to see its details."),
+    ],
+)
+def test_only_a_hint_is_shown_before_submitting(client, path, hint) -> None:
+    """Test the right-hand panel before anything is chosen."""
+    assert visible_text(client.get(path).text) == hint
+
+
+def test_empty_table_links_to_the_create_form(client) -> None:
+    """Test the character table before any character is saved."""
+    page = client.get("/characters").text
+    assert "There are no characters yet." in page
+    assert "<table>" not in page
+
+
+def test_charsheet_form_is_outside_the_modern_styles(client) -> None:
+    """Test that nothing around the charsheet form has the class that restyles it."""
+    client.post("/characters", data=MANUAL_ELF)
+    before_form, after_form = client.get("/characters/1").text.split('<form class="charsheet"')
+    assert 'class="ui"' not in before_form
+    assert 'class="ui"' in after_form.split("</form>")[1]
+
+
+def test_sheet_sections(client) -> None:
+    """Test the sections under the charsheet form."""
+    client.post("/characters", data=MANUAL_ELF)
+    page = client.get("/characters/1").text
+    text = [" ".join(re.sub(r"<[^>]*>", " ", part).split()) for part in page.split("<summary>")[2:]]
+    stats = "Stats Charisma 10 (+0) Constitution 10 (+0) Dexterity 12 (+1) Intelligence 11 (+0) Strength 10 (+0) Wisdom 10 (+0)"
+    hp = load_character(1).hp
+    assert text[0] == f"Basic Info Race Elf Class Ranger {stats}"
+    assert text[1].startswith(
+        f"All Details Name Legolas Race Elf Class Ranger Level 1 HP {hp} AC 11 Initiative 1 Proficiency Bonus 2 "
+    )
+    assert "Trance Proficiencies Animal Handling" in text[1]
+    assert f"{stats} Skills Acrobatics +1 " in text[1]
+    assert text[2] == "Character ID 1"
+    assert text[3].startswith("Roll Check Stat Check")
 
 
 @pytest.mark.parametrize(

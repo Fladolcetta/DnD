@@ -1,51 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Character Generator{% endblock title %}
-{% block styles %}
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='container.css') }}" />
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='inputs.css') }}" />
-{% endblock styles %}
 {% block content %}
-  <div class="container">
-    <div class="full">
-      <form method="post" action="{{ url_for('pages.create_character') }}">
-        <p>
-          <label for="create_type">Creation Type:</label>
-          <br />
+  <main class="page ui">
+    <div class="narrow">
+      <h1>{{ self.title() }}</h1>
+      <form class="card fields"
+            method="post"
+            action="{{ url_for('pages.create_character') }}">
+        <div>
+          <label for="create_type">Creation Type</label>
           <select id="create_type" name="create_type">
             <option value="roll">Roll Stats</option>
             <option value="manual">Manual Selection</option>
           </select>
-        </p>
-        <p>
-          <label for="name">Character Name:</label>
-          <br />
+        </div>
+        <div>
+          <label for="name">Character Name</label>
           <input type="text" id="name" name="name" />
-        </p>
-        <p>
-          <label for="race">Race:</label>
-          <br />
+        </div>
+        <div>
+          <label for="race">Race</label>
           <select id="race" name="race">
-            {% for name in races %}
-              <option value="{{ name }}">{{ name }}</option>
-            {% endfor %}
+            {% for name in races %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
           </select>
-        </p>
-        <p>
-          <label for="character_class">Class:</label>
-          <br />
+        </div>
+        <div>
+          <label for="character_class">Class</label>
           <select id="character_class" name="character_class">
-            {% for name in classes %}
-              <option value="{{ name }}">{{ name }}</option>
-            {% endfor %}
+            {% for name in classes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
           </select>
-        </p>
-        <fieldset id="stats" hidden disabled>
+        </div>
+        <fieldset id="stats" class="stats" hidden disabled>
           {% for ability in abilities %}
-            <p>
-              <label for="{{ ability }}">{{ ability }}:</label>
-              <br />
+            <div>
+              <label for="{{ ability }}">{{ ability }}</label>
               <input type="number"
                      id="{{ ability }}"
                      name="{{ ability }}"
@@ -53,17 +41,13 @@
                      min="{{ min_ability }}"
                      max="{{ max_ability }}"
                      required />
-            </p>
+            </div>
           {% endfor %}
         </fieldset>
-        <p>
-          <label for="submit">Create Character:</label>
-          <br />
-          <input type="submit" id="submit" value="submit" />
-        </p>
+        <button class="button" type="submit">Create Character</button>
       </form>
     </div>
-  </div>
+  </main>
 {% endblock content %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='create.js') }}"></script>
