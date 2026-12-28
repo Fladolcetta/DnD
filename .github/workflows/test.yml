@@ -33,9 +33,9 @@ jobs:
       - name: Wait for the app
         run: curl --fail --silent --show-error --output /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$APP/roll"
       - name: Save a character
-        run: curl --fail --silent --show-error --output /dev/null "$APP/character_sheet?submit=submit&create_type=roll&name=Smoketest&race=Elf&character_class=Wizard"
+        run: curl --fail --silent --show-error --output /dev/null --data "create_type=roll&name=Smoketest&race=Elf&character_class=Wizard" "$APP/characters"
       - name: Load the character
-        run: curl --fail --silent --show-error "$APP/load_character?char_id=1" | grep Smoketest
+        run: curl --fail --silent --show-error "$APP/characters/1" | grep Smoketest
       - name: Show app logs
         if: failure()
         run: docker logs dnd

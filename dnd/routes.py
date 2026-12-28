@@ -3,10 +3,10 @@
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
+from dnd.character import MAX_BASE_ABILITY, MIN_BASE_ABILITY, Character
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
-from dnd.page_loader import PageLoader
-from dnd.rules import CLASSES, RACES
-from dnd.storage import list_characters
+from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability
+from dnd.storage import list_characters, load_character, save_character
 
 pages = Blueprint("pages", __name__)
 
@@ -60,30 +60,68 @@ def classes() -> str:
     )
 
 
-@pages.get("/table")
-def table() -> str:
+@pages.get("/characters")
+def characters() -> str:
     """Show every saved character."""
     return render_template("character_table.html", characters=list_characters())
 
 
-@pages.get("/character_sheet")
-def character_sheet() -> str:
-    """Show the create form, or create a character once it is submitted."""
-    return PageLoader().load_create_character(request.args.to_dict())
+@pages.get("/characters/new")
+def new_character() -> str:
+    """Show the form to create a character."""
+    return render_template(
+        "create.html",
+        races=RACES,
+        classes=CLASSES,
+        abilities=Ability,
+        min_ability=MIN_BASE_ABILITY,
+        max_ability=MAX_BASE_ABILITY,
+    )
 
 
-@pages.get("/load_character")
-def load_character() -> str:
-    """Show a saved character."""
-    return PageLoader().load_old_character_sheet(request.args.to_dict())
+@pages.post("/characters")
+def create_character() -> BaseResponse:
+    """Save a new character, then redirect to its sheet."""
+    form = request.form
+    base_abilities = None
+    if form.get("create_type") != "roll":
+        base_abilities = {ability: _parse_whole_number(ability, form.get(ability, "")) for ability in Ability}
+    try:
+        character = Character.create(
+            form.get("name", ""), form.get("race", ""), form.get("character_class", ""), base_abilities
+        )
+    except ValueError as error:
+        abort(400, str(error))
+    char_id = save_character(character).char_id
+    return redirect(url_for("pages.show_character", char_id=char_id), code=303)
 
 
-@pages.post("/roll_check")
-def roll_check() -> Response:
-    """Roll a check for a saved character."""
-    data = request.get_json()
-    character = PageLoader().load_old_character(int(data["char_id"]))
-    return jsonify(result=str(character.roll_check(data["check_type"], data["check"])))
+@pages.get("/characters/<int:char_id>")
+def show_character(char_id: int) -> str:
+    """Show a character's sheet."""
+    return render_template(
+        "character_sheet.html",
+        character=_find_character(char_id),
+        skill_abilities=SKILL_ABILITIES,
+    )
+
+
+@pages.post("/characters/<int:char_id>/roll")
+def roll_check(char_id: int) -> Response:
+    """Roll a check for a character."""
+    character = _find_character(char_id)
+    try:
+        result = character.roll_check(request.form.get("check_type", ""), request.form.get("check", ""))
+    except ValueError as error:
+        abort(400, str(error))
+    return jsonify(result=result)
+
+
+def _find_character(char_id: int) -> Character:
+    character = load_character(char_id)
+    if character is None:
+        abort(404, "There is no character with that ID.")
+    return character
 
 
 def _is_submitted() -> bool:
@@ -93,8 +131,10 @@ def _is_submitted() -> bool:
 def _get_whole_number(name: str, default: int) -> int:
     """Read a number from the URL. A missing or empty value gives the default."""
     value = request.args.get(name)
-    if not value:
-        return default
+    return _parse_whole_number(name, value) if value else default
+
+
+def _parse_whole_number(name: str, value: str) -> int:
     try:
         return int(value)
     except ValueError:

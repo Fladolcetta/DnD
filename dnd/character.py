@@ -151,6 +151,9 @@ class Character:
             modifier = self.all_skills[Skill(check)]
         elif check_type == "save":
             modifier = self.saving_throws[Ability(check)]
+        elif check_type != "death":
+            message = f"Unknown check type: {check_type}"
+            raise ValueError(message)
         return sum(roll_dice(1, 20, rng)) + modifier
 
     def _proficiency(self, is_proficient: bool) -> int:  # noqa: FBT001

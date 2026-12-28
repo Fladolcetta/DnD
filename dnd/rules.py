@@ -6,13 +6,13 @@ from enum import StrEnum
 
 
 class Ability(StrEnum):
-    """The six ability scores."""
+    """The six ability scores, in the order the pages list them."""
 
     STRENGTH = "Strength"
     DEXTERITY = "Dexterity"
     CONSTITUTION = "Constitution"
-    INTELLIGENCE = "Intelligence"
     WISDOM = "Wisdom"
+    INTELLIGENCE = "Intelligence"
     CHARISMA = "Charisma"
 
 

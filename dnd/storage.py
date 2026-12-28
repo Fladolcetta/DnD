@@ -11,6 +11,9 @@ from dnd.character import Character
 from dnd.rules import Ability
 
 SCHEMA = (Path(__file__).parent / "schema.sql").read_text()
+# The largest integer SQLite can hold; it raises an error for anything above
+MAX_ID = 2**63 - 1
+
 DEFAULT_DATABASE = Path(__file__).parent.parent / "instance" / "dnd.sqlite3"
 
 INSERT_CHARACTER = """
@@ -43,6 +46,8 @@ def save_character(character: Character) -> Character:
 
 def load_character(char_id: int) -> Character | None:
     """Return a stored character, or None when the id is unknown."""
+    if char_id > MAX_ID:
+        return None
     with _connect() as connection:
         row = connection.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
     return _character_from_row(row) if row else None

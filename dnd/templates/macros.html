@@ -4,3 +4,15 @@
     <p>- {{ item }}</p>
   {% endfor %}
 {% endmacro %}
+{% macro modifier_list(title, modifiers) %}
+  <p><b>{{ title }}:</b></p>
+  {% for name, modifier in modifiers|dictsort %}
+    <p>- {{ name }}: {{ "%+d"|format(modifier) }}</p>
+  {% endfor %}
+{% endmacro %}
+{% macro stat_list(character) %}
+  <p><b>Stats:</b></p>
+  {% for ability, score in character.stats|dictsort %}
+    <p>- {{ ability }}: {{ score }} ({{ "%+d"|format(character.find_modifier_stat(ability)) }})</p>
+  {% endfor %}
+{% endmacro %}
