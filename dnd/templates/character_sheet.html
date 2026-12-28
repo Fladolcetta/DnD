@@ -3,26 +3,28 @@
 {% macro text_field(name, label) %}
   <div>
     <label for="{{ name }}">{{ label }}</label>
-    <input id="{{ name }}" name="{{ name }}" value="{{ character.sheet[name] }}" />
+    <input id="{{ name }}"
+           name="{{ name }}"
+           value="{{ character.filled_sheet[name] }}" />
   </div>
 {% endmacro %}
-{% macro number_field(name, label, default="") %}
+{% macro number_field(name, label) %}
   <div>
     <label for="{{ name }}">{{ label }}</label>
     <input type="number"
            id="{{ name }}"
            name="{{ name }}"
-           value="{{ character.sheet.get(name, default) }}"
+           value="{{ character.filled_sheet[name] }}"
            min="0"
            max="{{ max_number }}" />
   </div>
 {% endmacro %}
-{% macro text_area(name, label, rows, default="") %}
+{% macro text_area(name, label, rows) %}
   <div>
     <label for="{{ name }}">{{ label }}</label>
     {# The browser drops the first line break, so a saved one needs another before it #}
     <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}">
-{{ character.sheet.get(name, default) }}</textarea>
+{{ character.filled_sheet[name] }}</textarea>
   </div>
 {% endmacro %}
 {% macro tile(label, value) %}
@@ -95,7 +97,7 @@
             <label class="check">
               <input type="checkbox"
                      name="inspiration"
-                     {% if "inspiration" in character.sheet %}checked{% endif %} />
+                     {% if "inspiration" in character.filled_sheet %}checked{% endif %} />
               Inspiration
             </label>
           </section>
@@ -123,9 +125,9 @@
               {{ tile("Total Hit Dice", character.hit_die) }}
             </dl>
             <div class="field-row">
-              {{ number_field("current_hp", "Current HP", character.hp) }}
-              {{ number_field("temporary_hp", "Temporary HP", 0) }}
-              {{ number_field("hit_dice", "Hit Dice Left", character.level) }}
+              {{ number_field("current_hp", "Current HP") }}
+              {{ number_field("temporary_hp", "Temporary HP") }}
+              {{ number_field("hit_dice", "Hit Dice Left") }}
             </div>
             <h3>Death Saves</h3>
             {% for result, label in (("success", "Successes"), ("failure", "Failures")) %}
@@ -136,7 +138,7 @@
                   <input type="checkbox"
                          name="{{ name }}"
                          aria-label="{{ label }} {{ number }}"
-                         {% if name in character.sheet %}checked{% endif %} />
+                         {% if name in character.filled_sheet %}checked{% endif %} />
                 {% endfor %}
               </div>
             {% endfor %}
@@ -156,7 +158,7 @@
                   {% set name = "attack_%s_%d"|format(column, row) %}
                   <input name="{{ name }}"
                          aria-label="Attack {{ row }} {{ column }}"
-                         value="{{ character.sheet[name] }}" />
+                         value="{{ character.filled_sheet[name] }}" />
                 {% endfor %}
               {% endfor %}
             </div>
@@ -178,14 +180,21 @@
           </section>
           <section class="card">
             <h2>Features & Languages</h2>
-            {{ text_area("features", "Features & Traits", 10, "- " ~ character.traits|join("\n- ")) }}
-            {{ text_area("proficiencies", "Other Proficiencies & Languages", 6, "- " ~ character.languages|join("\n- ")) }}
+            {{ text_area("features", "Features & Traits", 10) }}
+            {{ text_area("proficiencies", "Other Proficiencies & Languages", 6) }}
           </section>
         </div>
       </div>
       <div class="save-bar">
         <span id="roll_result" role="status">Click an ability, saving throw or skill to roll it.</span>
         <button class="button" type="submit">Save</button>
+        {% if can_print %}
+          <button class="button"
+                  type="submit"
+                  name="print"
+                  value="print"
+                  formtarget="_blank">Save & Print</button>
+        {% endif %}
       </div>
     </form>
     <details class="panel">

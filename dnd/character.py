@@ -162,6 +162,18 @@ class Character:
         return 10 + self.all_skills[Skill.PERCEPTION]
 
     @property
+    def filled_sheet(self) -> dict[str, str]:
+        """What the player saved, with a starting value for each field that was never saved."""
+        return {
+            "current_hp": str(self.hp),
+            "temporary_hp": "0",
+            "hit_dice": str(self.level),
+            "features": "- " + "\n- ".join(self.traits),
+            "proficiencies": "- " + "\n- ".join(self.languages),
+            **self.sheet,
+        }
+
+    @property
     def next_level_hp(self) -> int:
         """HP gained at the next level: the hit die's average, rounded up, plus Constitution."""
         average_roll = CLASSES[self.dnd_class].hit_die // 2 + 1

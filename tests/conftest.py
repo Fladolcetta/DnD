@@ -11,3 +11,11 @@ def database(tmp_path, monkeypatch) -> Path:
     path = tmp_path / "data" / "dnd.sqlite3"
     monkeypatch.setenv("DND_DATABASE", str(path))
     return path
+
+
+@pytest.fixture(autouse=True)
+def sheet_pdf(tmp_path, monkeypatch) -> Path:
+    """Point the app at a sheet that isn't there, whether or not the official one was downloaded."""
+    path = tmp_path / "sheet.pdf"
+    monkeypatch.setattr("dnd.sheet_pdf.SHEET_PDF", path)
+    return path

@@ -7,6 +7,7 @@ from dnd.character import MAX_BASE_ABILITY, MAX_LEVEL, MIN_BASE_ABILITY, Charact
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
 from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
 from dnd.sheet import COINS, MAX_NUMBER, parse_sheet
+from dnd.sheet_pdf import fill_sheet_pdf, has_sheet_pdf
 from dnd.storage import delete_character, list_characters, load_character, save_character, update_level, update_sheet
 
 pages = Blueprint("pages", __name__)
@@ -113,18 +114,29 @@ def show_character(char_id: int) -> str:
         coins=COINS,
         max_number=MAX_NUMBER,
         max_level=MAX_LEVEL,
+        can_print=has_sheet_pdf(),
     )
 
 
 @pages.post("/characters/<int:char_id>")
 def update_character(char_id: int) -> BaseResponse:
-    """Save the sheet, then show it again."""
+    """Save the sheet, then show it again, or the PDF if the print button was used."""
     _find_character(char_id)
     try:
         update_sheet(char_id, parse_name(request.form.get("name", "")), parse_sheet(request.form))
     except ValueError as error:
         abort(400, str(error))
-    return redirect(url_for("pages.show_character", char_id=char_id), code=303)
+    endpoint = "pages.print_character" if "print" in request.form else "pages.show_character"
+    return redirect(url_for(endpoint, char_id=char_id), code=303)
+
+
+@pages.get("/characters/<int:char_id>/print")
+def print_character(char_id: int) -> Response:
+    """Show the official sheet as a PDF, filled in."""
+    character = _find_character(char_id)
+    if not has_sheet_pdf():
+        abort(404, "The official sheet isn't downloaded. Run: make sheet-pdf")
+    return Response(fill_sheet_pdf(character), mimetype="application/pdf")
 
 
 @pages.post("/characters/<int:char_id>/level-up")
