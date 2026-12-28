@@ -3,7 +3,7 @@
 import json
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -20,11 +20,11 @@ DEFAULT_DATABASE = Path(__file__).parent.parent / "instance" / "dnd.sqlite3"
 
 INSERT_CHARACTER = """
     INSERT INTO characters (
-        name, race, dnd_class, level, hp, skills,
+        name, race, dnd_class, level, hp, skills, sheet,
         strength, dexterity, constitution, intelligence, wisdom, charisma
     )
     VALUES (
-        :name, :race, :dnd_class, :level, :hp, :skills,
+        :name, :race, :dnd_class, :level, :hp, :skills, :sheet,
         :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma
     )
     RETURNING id
@@ -40,6 +40,7 @@ def save_character(character: Character) -> Character:
         "level": character.level,
         "hp": character.hp,
         "skills": json.dumps(character.skills),
+        "sheet": json.dumps(character.sheet),
         **{ability.lower(): score for ability, score in character.base_abilities.items()},
     }
     with _connect() as connection:
@@ -54,6 +55,18 @@ def load_character(char_id: int) -> Character | None:
     with _connect() as connection:
         row = connection.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
     return _character_from_row(row) if row else None
+
+
+def update_sheet(char_id: int, name: str, sheet: Mapping[str, str]) -> None:
+    """Store a character's name and what the player filled in."""
+    with _connect() as connection:
+        connection.execute("UPDATE characters SET name = ?, sheet = ? WHERE id = ?", (name, json.dumps(sheet), char_id))
+
+
+def delete_character(char_id: int) -> None:
+    """Delete a character for good."""
+    with _connect() as connection:
+        connection.execute("DELETE FROM characters WHERE id = ?", (char_id,))
 
 
 def list_characters() -> list[Character]:
@@ -72,6 +85,7 @@ def _character_from_row(row: sqlite3.Row) -> Character:
         level=row["level"],
         hp=row["hp"],
         skills=tuple(Skill(skill) for skill in json.loads(row["skills"])),
+        sheet=json.loads(row["sheet"]),
         base_abilities={ability: row[ability.lower()] for ability in Ability},
     )
 

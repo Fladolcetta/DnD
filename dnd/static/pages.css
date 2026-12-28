@@ -1,4 +1,4 @@
-/* Fonts and element rules only apply inside .ui, so they can't change the charsheet form */
+/* Shared by the pages. Element rules only apply inside .ui, and any class overrides them. */
 :root {
   --accent: #b91c1c;
   --accent-dark: #991b1b;
@@ -248,7 +248,7 @@
   font-weight: 600;
 }
 
-/* Sections that open and close. Don't set fonts or colors on .panel: the charsheet form would inherit them. */
+/* Sections that open and close */
 .panel {
   margin-bottom: 16px;
   border: 1px solid var(--border);
@@ -259,8 +259,6 @@
 .panel > summary {
   padding: 16px 24px;
   border-radius: 12px;
-  color: var(--text);
-  font-family: system-ui, sans-serif;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
@@ -272,29 +270,9 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.panel > .ui {
+.panel > :not(summary) {
   padding: 8px 24px 24px;
   overflow-wrap: anywhere;
-}
-.charsheet-panel {
-  padding-bottom: 24px;
-  overflow-x: auto;
-}
-
-/* Roll checks */
-.roll-check {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.roll-check select {
-  width: 220px;
-}
-.roll-result {
-  min-height: 1.5em;
-  margin-top: 16px;
-  font-size: 28px;
-  font-weight: 700;
 }
 
 /* Character table */

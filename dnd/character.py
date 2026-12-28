@@ -2,7 +2,7 @@
 
 import random
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Self
 
 from dnd.dice import SYSTEM_RANDOM, roll_ability_score, roll_dice
@@ -28,6 +28,19 @@ def ability_modifier(score: int) -> int:
     return (score - 10) // 2
 
 
+@dataclass(frozen=True)
+class CheckResult:
+    """A d20 roll and what is added to it."""
+
+    roll: int
+    modifier: int
+
+    @property
+    def total(self) -> int:
+        """The roll plus the modifier."""
+        return self.roll + self.modifier
+
+
 @dataclass(frozen=True, kw_only=True)
 class Character:
     """A character. The fields are stored; the properties are calculated."""
@@ -38,6 +51,7 @@ class Character:
     base_abilities: Mapping[Ability, int]
     hp: int
     skills: tuple[Skill, ...]
+    sheet: Mapping[str, str] = field(default_factory=dict)
     level: int = 1
     char_id: int | None = None
 
@@ -53,10 +67,7 @@ class Character:
         rng: random.Random = SYSTEM_RANDOM,
     ) -> Self:
         """Create a level 1 character, rolling the abilities and picking the skills if not given."""
-        name = name.strip()
-        if not name:
-            message = "Name is required"
-            raise ValueError(message)
+        name = parse_name(name)
         _require_known("race", race, RACES)
         _require_known("class", dnd_class, CLASSES)
         if base_abilities is None:
@@ -153,8 +164,8 @@ class Character:
         """Return the modifier for one of the character's abilities."""
         return ability_modifier(self.stats[ability])
 
-    def roll_check(self, check_type: str, check: str = "", rng: random.Random = SYSTEM_RANDOM) -> int:
-        """Roll a d20 and add the modifier for a stat, skill or save. A death save has none."""
+    def roll_check(self, check_type: str, check: str = "", rng: random.Random = SYSTEM_RANDOM) -> CheckResult:
+        """Roll a d20 and find the modifier for a stat, skill or save. A death save has none."""
         modifier = 0
         if check_type == "stat":
             modifier = self.find_modifier_stat(Ability(check))
@@ -165,10 +176,19 @@ class Character:
         elif check_type != "death":
             message = f"Unknown check type: {check_type}"
             raise ValueError(message)
-        return sum(roll_dice(1, 20, rng)) + modifier
+        return CheckResult(roll=sum(roll_dice(1, 20, rng)), modifier=modifier)
 
     def _proficiency(self, is_proficient: bool) -> int:  # noqa: FBT001
         return self.proficiency_bonus if is_proficient else 0
+
+
+def parse_name(name: str) -> str:
+    """Return a name without the spaces around it, or raise ValueError if nothing is left."""
+    name = name.strip()
+    if not name:
+        message = "Name is required"
+        raise ValueError(message)
+    return name
 
 
 def _require_known(label: str, value: str, known: Mapping[str, object]) -> None:

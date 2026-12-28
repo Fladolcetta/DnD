@@ -10,7 +10,7 @@ import pytest
 
 from dnd.character import Character
 from dnd.rules import CLASSES, RACES, Ability
-from dnd.storage import MIGRATIONS, list_characters, load_character, save_character
+from dnd.storage import MIGRATIONS, delete_character, list_characters, load_character, save_character
 
 
 @pytest.mark.parametrize("race", RACES)
@@ -102,3 +102,10 @@ def test_failed_migration_changes_nothing(old_database, monkeypatch) -> None:
     with closing(sqlite3.connect(old_database)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone() == (0,)
         assert connection.execute("SELECT count(*) FROM characters").fetchone() == (1,)
+
+
+def test_deleted_ids_are_not_used_again(old_database) -> None:
+    """Test that an old tab can't save over a new character, even in a migrated database."""
+    assert old_database.is_file()
+    delete_character(1)
+    assert save_character(Character.create("New", "Elf", "Wizard")).char_id == 2
