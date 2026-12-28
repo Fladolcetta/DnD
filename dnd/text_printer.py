@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dnd.character import Character
-from dnd.dice import Dice
+from dnd.character import Character, ability_modifier
+from dnd.dice import roll_dice
 from dnd.rules import CLASSES, RACES
 
 
@@ -74,7 +74,7 @@ class TextPrinter:
             self.bolded(f"{title}:")
             for key, value in sorted_data.items():
                 self.update_text_to_print(
-                    f" - {key}: {value} ({self.print_modifiers(Character.find_modifier_value(value))})",
+                    f" - {key}: {value} ({self.print_modifiers(ability_modifier(value))})",
                 )
 
     def print_modifiers(self, value: int) -> str:
@@ -139,14 +139,13 @@ class TextPrinter:
     def print_roll(self, num_dice: int, num_sides: int, modifier: int) -> str:
         """Print the roll of the dice."""
         self.text_to_print = ""
-        die = Dice(num_dice, num_sides, modifier)
-        die.roll()
+        rolls = roll_dice(num_dice, num_sides)
         modifier_string = f" + {modifier}" if modifier >= 0 else f" - {abs(modifier)}"
         self.subheader(f"Rolling {num_dice}d{num_sides}{modifier_string}")
-        self.print_single_value(die.total, "Total Roll with Modifier")
-        self.print_data(die.rolls, "Individual Rolls")
-        if die.critical_success:
+        self.print_single_value(sum(rolls) + modifier, "Total Roll with Modifier")
+        self.print_data(rolls, "Individual Rolls")
+        if num_sides in rolls:
             self.update_text_to_print("Critical Success!")
-        if die.critical_fail:
+        if 1 in rolls:
             self.update_text_to_print("Critical Fail!")
         return self.split_string(self.text_to_print)

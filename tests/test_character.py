@@ -1,222 +1,179 @@
-"""Test the Character class."""
+"""Tests for creating characters and the values calculated from them."""
 
-from unittest.mock import MagicMock, patch
+import random
 
 import pytest
 
-from dnd.character import Character
+from dnd.character import Character, ability_modifier
+from dnd.rules import CLASSES, RACES, Ability
+
+ALL_TENS = dict.fromkeys(Ability, 10)
 
 
-@pytest.fixture(name="_mock_dice")
-def fixture_mock_dice() -> None:
-    """Mock the Dice class."""
-    with patch("dnd.character.Dice") as mock_dice_object:
-        instance = mock_dice_object.return_value
-        instance.total = 14
-        instance.rolls = [3, 3, 4, 4]
-        yield mock_dice_object
+@pytest.mark.parametrize(
+    ("score", "modifier"),
+    [(1, -5), (8, -1), (9, -1), (10, 0), (11, 0), (12, 1), (20, 5), (21, 5)],
+)
+def test_ability_modifier(score, modifier) -> None:
+    """Test the modifier rounds down."""
+    assert ability_modifier(score) == modifier
 
 
-def test_character_destruction() -> None:
-    """Test that the Character class closes the connection when the object is destroyed."""
-    character = Character()
-    del character
-
-
-def test_character__stat_validation() -> None:
-    """Test the validation of the Character class."""
-    char = Character()
-
-    with pytest.raises(ValueError, match="Missing required stat: Dexterity"):
-        char.new_character("Aragorn", "Elf", "Ranger", {"Constitution": 19})
-    with pytest.raises(TypeError):
-        char.new_character("Aragorn", "Elf", "Ranger", {"Constitution": "19"})
-    with pytest.raises(ValueError, match="Constitution must be between 1 and 20"):
-        char.new_character("Aragorn", "Elf", "Ranger", {"Constitution": 200})
-
-
-def test_character_initialization() -> None:
-    """Test the initialization of the Character class."""
-    character = Character()
-    assert character.name == "Unnamed"
-    assert character.race == "Human"
-    assert character.dnd_class == "Fighter"
-    assert character.level == 1
-    assert character.ac == 10
-
-
-@patch("dnd.character.Dice")
-def test_new_character(mock_dice) -> None:
-    """Test the new_character method."""
-    mock_dice.return_value = MagicMock()
-    mock_dice.return_value.roll_stats.return_value = [14, 10, 10, 10, 10, 8]
-    mock_dice.return_value.total = 14
-    character = Character()
-    character.new_character("Aragorn", "Elf", "Ranger")
-    assert character.name == "Aragorn"
-    assert character.race == "Elf"
-    assert character.dnd_class == "Ranger"
-    assert character.level == 1
-    assert character.ac == 13  # 10 + Dexterity modifier (3)
-    assert character.initiative == 3  # Dexterity modifier
-    assert character.hp == 14  # Mocked Dice total
-    assert character.passive_perception == 12  # 10 + Wisdom modifier (0) + proficiency bonus (2)
-    assert character.speed == 30
-    assert character.languages == ["Common", "Elvish"]
-    assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
-    assert character.stats["Dexterity"] == 16  # Base 14 + Race bonus 2
-    assert character.stats["Intelligence"] == 9  # Worst roll 8 + Race bonus 1
-    assert character.all_skills["Stealth"] == 5  # Dexterity modifier (3) + proficiency bonus (2)
-    assert character.all_skills["Acrobatics"] == 3  # Dexterity modifier (3), not proficient
-
-
-@patch("dnd.character.DB")
-def test_store_character_in_db(mock_db) -> None:
-    """Test the store_character_in_db method."""
-    mock_db.return_value = MagicMock()
-    mock_db.return_value.insert_character.return_value = 42
-    character = Character()
-    character.new_character("Aragorn", "Elf", "Ranger")
-    character.store_character_in_db()
-    assert character.char_id == 42
-
-
-@pytest.mark.usefixtures("_mock_dice")
-def test_find_modifier_stat() -> None:
-    """Test the find_modifier_stat method."""
-    character = Character()
-    character.new_character("Aragorn", "Elf", "Ranger")
-    character.stats["Dexterity"] = 14
-    assert character.find_modifier_stat("Dexterity") == 2
-
-
-def test_find_modifier_value() -> None:
-    """Test the find_modifier_value method."""
-    assert Character.find_modifier_value(10) == 0
-    assert Character.find_modifier_value(12) == 1
-    assert Character.find_modifier_value(8) == -1
-
-
-def test_update_race_details() -> None:
-    """Test the update_race_details method."""
-    character = Character()
-    character.race = "Elf"
-    character.update_race_details()
-    assert character.speed == 30
-    assert character.languages == ["Common", "Elvish"]
-    assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
-    assert character.stats["Dexterity"] == 2
-    assert character.stats["Intelligence"] == 1
-
-
-def test_update_class_details() -> None:
-    """Test the update_class_details method."""
-    character = Character()
-    character.dnd_class = "Ranger"
-    character.update_class_details()
-    assert character.hit_die == "1d10"
-    assert "Stealth" in character.skill_proficiencies
-    assert "Acrobatics" not in character.skill_proficiencies
-    assert character.save_proficiencies == ["Strength", "Dexterity"]
-
-
-def test_update_skills() -> None:
-    """Test the update_skills method."""
-    character = Character()
-    character.stats["Dexterity"] = 12
-    character.update_skills()
-    assert character.all_skills["Acrobatics"] == 1
-    assert character.all_skills["Stealth"] == 1
-    assert character.all_skills["Sleight of Hand"] == 1
-    assert character.all_skills["Arcana"] == -5
-    assert character.all_skills["Athletics"] == -5
-    assert character.all_skills["Insight"] == -5
-    assert character.all_skills["Deception"] == -5
-
-
-def test_update_ac() -> None:
-    """Test the update_ac method."""
-    character = Character()
-    character.stats["Dexterity"] = 14
-    character.update_ac()
-    assert character.ac == 12
-
-
-def test_update_initiative() -> None:
-    """Test the update_initiative method."""
-    character = Character()
-    character.stats["Dexterity"] = 14
-    character.update_initiative()
-    assert character.initiative == 2
-
-
-@pytest.mark.usefixtures("_mock_dice")
-def test_update_hp() -> None:
-    """Test the update_hp method."""
-    # _mock_dice is a fixture
-    character = Character()
-    character.stats["Constitution"] = 14
-    character.update_hp()
-    assert character.hp == 14
-
-
-def test_update_passive_perception() -> None:
-    """Test the update_passive_perception method."""
-    character = Character()
-    character.stats["Wisdom"] = 14
-    character.update_passive_perception()
-    assert character.passive_perception == 12
-
-
-@patch("dnd.character.Dice")
-def test_roll_stats(mock_dice) -> None:
-    """Test the roll_stats method."""
-    mock_dice.return_value = MagicMock()
-    mock_dice.return_value.roll_stats.return_value = [14, 10, 10, 10, 10, 8]
-    character = Character()
-    character.roll_stats(["Dexterity"], ["Strength"])
-    assert character.stats["Dexterity"] == 14
-    assert character.stats["Strength"] == 8
-
-
-@patch("dnd.character.DB")
-def test_load_character_from_db(mock_db) -> None:
-    """Test the load_character_from_db method."""
-    test_name = "Test Character"
-    test_id = 1
-    mock_db.return_value = MagicMock()
-    mock_db.return_value.load_character.return_value = {
-        "id": test_id,
-        "name": test_name,
-        "dnd_class": "Wizard",
-        "race": "Human",
-        "stats": {
-            "Dexterity": 11,
-            "Strength": 12,
-            "Constitution": 13,
-            "Intelligence": 14,
-            "Wisdom": 15,
-            "Charisma": 16,
-        },
+def test_elf_wizard_values() -> None:
+    """Test every calculated value for a hand-checked character."""
+    character = Character(
+        name="Elrond",
+        race="Elf",
+        dnd_class="Wizard",
+        base_abilities=dict.fromkeys(Ability, 13),
+        hp=5,
+    )
+    assert character.stats == {
+        "Strength": 13,
+        "Dexterity": 15,
+        "Constitution": 13,
+        "Intelligence": 14,
+        "Wisdom": 13,
+        "Charisma": 13,
     }
-    character = Character()
-    character.load_character_from_db(1)
-    assert character.name == test_name
+    assert character.level == 1
+    assert character.hit_die == "1d6"
+    assert character.proficiency_bonus == 2
+    assert character.ac == 12
+    assert character.initiative == 2
+    assert character.passive_perception == 11  # Not proficient
+    assert character.speed == 30
+    assert character.languages == ["Common", "Elvish"]
+    assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
+    assert character.all_skills == {
+        "Acrobatics": 2,
+        "Animal Handling": 1,
+        "Arcana": 4,
+        "Athletics": 1,
+        "Deception": 1,
+        "History": 4,
+        "Insight": 3,
+        "Intimidation": 1,
+        "Investigation": 4,
+        "Medicine": 3,
+        "Nature": 2,
+        "Perception": 1,
+        "Performance": 1,
+        "Persuasion": 1,
+        "Religion": 4,
+        "Sleight of Hand": 2,
+        "Stealth": 2,
+        "Survival": 1,
+    }
+    assert character.saving_throws == {
+        "Strength": 1,
+        "Dexterity": 2,
+        "Constitution": 1,
+        "Intelligence": 4,
+        "Wisdom": 3,
+        "Charisma": 1,
+    }
 
 
-@pytest.mark.usefixtures("_mock_dice")
-def test_roll_check() -> None:
-    """Test the roll_check method."""
-    # _mock_dice is a fixture that returns 14
-    character = Character()
-    character.stats["Dexterity"] = 14  # Modifier 2
-    assert character.find_modifier_stat("Dexterity") == 2
-    assert character.roll_check("stat", "Dexterity") == 16  # 14 + 2
+def test_half_orc_barbarian_values() -> None:
+    """Test a character with negative modifiers and a proficient Perception."""
+    character = Character(
+        name="Grog",
+        race="Half-Orc",
+        dnd_class="Barbarian",
+        base_abilities={
+            Ability.STRENGTH: 16,
+            Ability.DEXTERITY: 12,
+            Ability.CONSTITUTION: 14,
+            Ability.INTELLIGENCE: 8,
+            Ability.WISDOM: 10,
+            Ability.CHARISMA: 9,
+        },
+        hp=14,
+    )
+    assert character.hit_die == "1d12"
+    assert character.ac == 11
+    assert character.passive_perception == 12
+    assert character.all_skills["Athletics"] == 6
+    assert character.all_skills["Nature"] == 1
+    assert character.all_skills["Arcana"] == -1
+    assert character.saving_throws["Strength"] == 6
+    assert character.saving_throws["Constitution"] == 4
+    assert character.saving_throws["Charisma"] == -1
 
-    character.all_skills["Acrobatics"] = 5
-    assert character.roll_check("skill", "Acrobatics") == 19  # 14 + 5
 
-    character.saving_throws["Dexterity"] = 3
-    assert character.roll_check("save", "Dexterity") == 17  # 14 + 3
+@pytest.mark.parametrize("dnd_class", CLASSES)
+def test_rolled_abilities_suit_the_class(dnd_class) -> None:
+    """Test that the best rolls go to primary abilities and the worst to the weakest."""
+    character = Character.create("Hero", "Human", dnd_class, rng=random.Random(3))
+    ranked = sorted(character.base_abilities.values(), reverse=True)
+    character_class = CLASSES[dnd_class]
+    primary = [character.base_abilities[ability] for ability in character_class.primary_abilities]
+    assert set(character.base_abilities) == set(Ability)
+    assert primary == ranked[: len(primary)]
+    assert character.base_abilities[character_class.worst_ability] == ranked[-1]
 
-    assert character.roll_check("death") == 14  # 14 + 0
+
+def test_given_abilities_are_stored_without_the_racial_bonus() -> None:
+    """Test that the bonus is only ever calculated."""
+    character = Character.create("Hero", "Elf", "Wizard", ALL_TENS)
+    assert character.base_abilities == ALL_TENS
+    assert character.stats["Dexterity"] == 12
+
+
+def test_rolled_hp_includes_the_racial_constitution_bonus() -> None:
+    """Test the HP range for a Dwarf, whose Constitution of 12 adds 1 to a d10."""
+    rng = random.Random(1)
+    rolled = {Character.create("Hero", "Dwarf", "Fighter", ALL_TENS, rng).hp for _ in range(500)}
+    assert rolled == set(range(2, 12))
+
+
+def test_hp_is_never_below_one() -> None:
+    """Test the lowest Constitution with the smallest hit die."""
+    abilities = {**ALL_TENS, Ability.CONSTITUTION: 1}
+    rng = random.Random(1)
+    rolled = {Character.create("Frail", "Elf", "Wizard", abilities, rng).hp for _ in range(200)}
+    assert rolled == {1}
+
+
+@pytest.mark.parametrize(
+    ("race", "dnd_class", "abilities", "message"),
+    [
+        ("Orc", "Wizard", ALL_TENS, "Unknown race: Orc"),
+        ("Elf", "Accountant", ALL_TENS, "Unknown class: Accountant"),
+        ("Elf", "Wizard", {Ability.STRENGTH: 10}, "Missing required stat: Dexterity"),
+        ("Elf", "Wizard", {**ALL_TENS, Ability.WISDOM: 0}, "Wisdom must be between 1 and 20"),
+        ("Elf", "Wizard", {**ALL_TENS, Ability.WISDOM: 21}, "Wisdom must be between 1 and 20"),
+    ],
+)
+def test_invalid_characters_are_rejected(race, dnd_class, abilities, message) -> None:
+    """Test that each kind of bad input names the problem."""
+    with pytest.raises(ValueError, match=message):
+        Character.create("Hero", race, dnd_class, abilities)
+
+
+@pytest.mark.parametrize(
+    ("check_type", "check", "modifier"),
+    [("stat", "Dexterity", 2), ("skill", "Arcana", 4), ("save", "Wisdom", 3), ("death", "", 0)],
+)
+def test_roll_check_adds_the_right_modifier(check_type, check, modifier) -> None:
+    """Test each check type covers a d20 plus its modifier."""
+    character = Character(
+        name="Elrond",
+        race="Elf",
+        dnd_class="Wizard",
+        base_abilities=dict.fromkeys(Ability, 13),
+        hp=5,
+    )
+    rng = random.Random(1)
+    results = {character.roll_check(check_type, check, rng) for _ in range(1000)}
+    assert results == set(range(1 + modifier, 21 + modifier))
+
+
+def test_every_race_and_class_can_be_created() -> None:
+    """Test that no combination breaks a calculated value."""
+    for race in RACES:
+        for dnd_class in CLASSES:
+            character = Character.create("Hero", race, dnd_class)
+            assert len(character.all_skills) == 18
+            assert len(character.saving_throws) == 6

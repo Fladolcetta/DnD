@@ -12,7 +12,11 @@ You need [Homebrew](https://brew.sh) and Docker.
 4.  Type `make up`
 5.  Open <http://localhost:8080>
 
-Code changes reload while the app runs. Type `make down` to stop it.
+Code changes reload while the app runs. Press Ctrl+C to stop it.
+
+The app saves characters in `instance/dnd.sqlite3`. Set `DND_DATABASE` to use another file.
+
+To run the app in Docker instead, type `make docker-up`, and `make docker-down` to stop it.
 
 ## Checks
 
@@ -34,14 +38,14 @@ Code changes reload while the app runs. Type `make down` to stop it.
   - CSS: Style formatting
   - JavaScript: Browser interactions
 - Development Tools
-  - Docker: Runs the app and database
+  - Docker: Runs hadolint, and optionally the app
   - uv: Python versions and packages
   - npm: Packages for the JavaScript linters
-  - MySQL: Database storage of character info
+  - SQLite: Database storage of character info
   - GitHub Actions: For testing in PRs
 - Python Packages
   - Flask: Python micro web framework
-  - gunicorn: Python web server
+  - gunicorn: Python web server, used in Docker
   - pytest: Unit testing tool
   - pytest-cov: Code coverage tool
 - Linting

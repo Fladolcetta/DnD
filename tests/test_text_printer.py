@@ -165,29 +165,23 @@ def test_print_class_info() -> None:
     assert "<p><b>Hit Die</b>: 6</p>" in result
 
 
-@patch("dnd.text_printer.Dice")
-def test_print_roll_success(mock_dice) -> None:
+@patch("dnd.text_printer.roll_dice", return_value=[6, 5, 6])
+def test_print_roll_success(mock_roll_dice) -> None:
     """Test the print_roll method."""
-    mock_dice.return_value.total = 18
-    mock_dice.return_value.rolls = [6, 6, 6]
-    mock_dice.return_value.critical_success = True
-    mock_dice.return_value.critical_fail = False
-    printer = TextPrinter()
-    result = printer.print_roll(3, 6, 0)
+    result = TextPrinter().print_roll(3, 6, 1)
 
+    mock_roll_dice.assert_called_once_with(3, 6)
     assert "<p><b>Total Roll with Modifier</b>: 18</p>" in result
     assert "Critical Success!" in result
+    assert "Critical Fail!" not in result
 
 
-@patch("dnd.text_printer.Dice")
-def test_print_roll_fail(mock_dice) -> None:
+@patch("dnd.text_printer.roll_dice", return_value=[1])
+def test_print_roll_fail(mock_roll_dice) -> None:
     """Test the print_roll method."""
-    mock_dice.return_value.total = 0
-    mock_dice.return_value.rolls = [1]
-    mock_dice.return_value.critical_success = False
-    mock_dice.return_value.critical_fail = True
-    printer = TextPrinter()
-    result = printer.print_roll(1, 6, -1)
+    result = TextPrinter().print_roll(1, 6, -1)
 
+    mock_roll_dice.assert_called_once_with(1, 6)
     assert "<p><b>Total Roll with Modifier</b>: 0</p>" in result
     assert "Critical Fail!" in result
+    assert "Critical Success!" not in result

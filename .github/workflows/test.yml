@@ -1,6 +1,9 @@
 name: test
 
-on: [push]
+on:
+  pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -17,3 +20,22 @@ jobs:
           cache: npm
       - run: make setup
       - run: make -j test
+
+  # Compose mounts the source over the image, so test the image on its own
+  image:
+    runs-on: ubuntu-latest
+    env:
+      APP: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag dnd .
+      - run: docker run --detach --name dnd --publish 8080:5000 dnd
+      - name: Wait for the app
+        run: curl --fail --silent --show-error --output /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$APP/roll"
+      - name: Save a character
+        run: curl --fail --silent --show-error --output /dev/null "$APP/character_sheet?submit=submit&create_type=roll&name=Smoketest&race=Elf&character_class=Wizard"
+      - name: Load the character
+        run: curl --fail --silent --show-error "$APP/load_character?char_id=1" | grep Smoketest
+      - name: Show app logs
+        if: failure()
+        run: docker logs dnd
