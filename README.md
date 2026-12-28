@@ -16,6 +16,8 @@ Code changes reload while the app runs. Press Ctrl+C to stop it.
 
 The app saves characters in `instance/dnd.sqlite3`. Set `DND_DATABASE` to use another file.
 
+To print characters on the official 5e sheet, type `make sheet-pdf` once. It downloads the sheet from Wizards of the Coast, and the character sheet then shows a print button.
+
 To run the app in Docker instead, type `make docker-up`, and `make docker-down` to stop it.
 
 If the app can't write to a Docker volume from an older version, stop it and run this once:
@@ -33,7 +35,7 @@ docker compose run --rm --user root app chown -R 1000 /data
 
 - Dice Roller
 - Character Generator
-- Character Sheet: click to roll, save changes, and level up
+- Character Sheet: click to roll, save changes, level up, and print
 - Race Details
 - Class Details
 
@@ -53,6 +55,7 @@ docker compose run --rm --user root app chown -R 1000 /data
 - Python Packages
   - Flask: Python micro web framework
   - gunicorn: Python web server, used in Docker
+  - pypdf: Fills in the official sheet
   - pytest: Unit testing tool
   - pytest-cov: Code coverage tool
 - Linting

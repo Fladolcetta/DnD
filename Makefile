@@ -3,15 +3,22 @@ export UV_LOCKED := 1
 
 HADOLINT_IMAGE := hadolint/hadolint:v2.18.0
 
+SHEET_PDF_URL := https://media.wizards.com/2016/dnd/downloads/5E_CharacterSheet_Fillable.pdf
+
 LINTERS := ruff ruff-format mypy djlint djlint-format eslint prettier write-good hadolint compose-config
 
-.PHONY: setup up docker-up docker-down test pytest coverage lint format $(LINTERS)
+.PHONY: setup sheet-pdf up docker-up docker-down test pytest coverage lint format $(LINTERS)
 
 setup:
 	command -v uv >/dev/null || brew install uv
 	command -v npm >/dev/null || brew install node
 	uv sync
 	npm ci
+
+# The official sheet is copyrighted, so each person downloads their own copy
+sheet-pdf:
+	mkdir -p instance
+	curl --fail --show-error --location --remove-on-error --output instance/$(notdir $(SHEET_PDF_URL)) $(SHEET_PDF_URL)
 
 up:
 	uv run flask --app dnd.app run --debug --port 8080
