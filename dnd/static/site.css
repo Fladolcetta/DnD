@@ -1,4 +1,4 @@
-/* For every page. Fonts are set on the nav only, so the character sheet doesn't inherit them. */
+/* For every page */
 body {
   margin: 0;
   background-color: #f3f4f6;

@@ -3,10 +3,11 @@
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
-from dnd.character import MAX_BASE_ABILITY, MIN_BASE_ABILITY, Character
+from dnd.character import MAX_BASE_ABILITY, MIN_BASE_ABILITY, Character, parse_name
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
 from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
-from dnd.storage import list_characters, load_character, save_character
+from dnd.sheet import COINS, MAX_NUMBER, parse_sheet
+from dnd.storage import delete_character, list_characters, load_character, save_character, update_sheet
 
 pages = Blueprint("pages", __name__)
 
@@ -109,7 +110,28 @@ def show_character(char_id: int) -> str:
         "character_sheet.html",
         character=_find_character(char_id),
         skill_abilities=SKILL_ABILITIES,
+        coins=COINS,
+        max_number=MAX_NUMBER,
     )
+
+
+@pages.post("/characters/<int:char_id>")
+def update_character(char_id: int) -> BaseResponse:
+    """Save the sheet, then show it again."""
+    _find_character(char_id)
+    try:
+        update_sheet(char_id, parse_name(request.form.get("name", "")), parse_sheet(request.form))
+    except ValueError as error:
+        abort(400, str(error))
+    return redirect(url_for("pages.show_character", char_id=char_id), code=303)
+
+
+@pages.post("/characters/<int:char_id>/delete")
+def remove_character(char_id: int) -> BaseResponse:
+    """Delete a character, then show the ones that are left."""
+    _find_character(char_id)
+    delete_character(char_id)
+    return redirect(url_for("pages.characters"), code=303)
 
 
 @pages.post("/characters/<int:char_id>/roll")
@@ -120,7 +142,7 @@ def roll_check(char_id: int) -> Response:
         result = character.roll_check(request.form.get("check_type", ""), request.form.get("check", ""))
     except ValueError as error:
         abort(400, str(error))
-    return jsonify(result=result)
+    return jsonify(roll=result.roll, modifier=result.modifier, total=result.total)
 
 
 def _find_character(char_id: int) -> Character:

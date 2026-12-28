@@ -1,5 +1,6 @@
 """Tests for the pages, through Flask's test client and a real database."""
 
+import html
 import re
 from html.parser import HTMLParser
 
@@ -8,6 +9,7 @@ from flask.testing import FlaskClient
 
 from dnd.app import create_app
 from dnd.rules import CLASSES, RACES, Ability
+from dnd.sheet import CHECKBOX_FIELDS, NUMBER_FIELDS, TEXT_FIELDS
 from dnd.storage import list_characters, load_character
 
 MANUAL_ELF = {
@@ -37,9 +39,9 @@ def test_home_redirects_to_roll(client) -> None:
     assert client.get("/").location == "/roll"
 
 
-def visible_text(html) -> str:
+def visible_text(page) -> str:
     """Return the text of the right-hand panel, on one line."""
-    panel = html.split('<div class="card right">')[1]
+    panel = page.split('<div class="card right">')[1]
     return " ".join(re.sub(r"<[^>]*>", " ", panel).split())
 
 
@@ -155,28 +157,17 @@ def test_empty_table_links_to_the_create_form(client) -> None:
     assert "<table>" not in page
 
 
-def test_charsheet_form_is_outside_the_modern_styles(client) -> None:
-    """Test that nothing around the charsheet form has the class that restyles it."""
+def test_all_details_section(client) -> None:
+    """Test the section under the sheet."""
     client.post("/characters", data=MANUAL_ELF)
-    before_form, after_form = client.get("/characters/1").text.split('<form class="charsheet"')
-    assert 'class="ui"' not in before_form
-    assert 'class="ui"' in after_form.split("</form>")[1]
-
-
-def test_sheet_sections(client) -> None:
-    """Test the sections under the charsheet form."""
-    client.post("/characters", data=MANUAL_ELF)
-    page = client.get("/characters/1").text
-    text = [" ".join(re.sub(r"<[^>]*>", " ", part).split()) for part in page.split("<summary>")[2:]]
+    details = client.get("/characters/1").text.split("<summary>")[1]
+    text = " ".join(re.sub(r"<[^>]*>", " ", details).split())
     stats = "Stats Charisma 10 (+0) Constitution 10 (+0) Dexterity 12 (+1) Intelligence 11 (+0) Strength 10 (+0) Wisdom 10 (+0)"
-    hp = load_character(1).hp
-    assert text[0].startswith(
-        f"All Details Name Legolas Race Elf Class Ranger Level 1 HP {hp} AC 11 Initiative 1 Proficiency Bonus 2 "
+    assert text.startswith(
+        "All Details ID 1 Name Legolas Race Elf Class Ranger Level 1 HP 10 AC 11 Initiative 1 Proficiency Bonus 2 "
     )
-    assert "Trance Proficiencies Animal Handling" in text[0]
-    assert f"{stats} Skills Acrobatics +1 " in text[0]
-    assert text[1] == "Character ID 1"
-    assert text[2].startswith("Roll Check Stat Check")
+    assert "Trance Proficiencies Animal Handling" in text
+    assert f"{stats} Skills Acrobatics +1 " in text
 
 
 @pytest.mark.parametrize(
@@ -279,27 +270,106 @@ def test_sheet_values(client) -> None:
     """Test the calculated values for a level 1 Elf Ranger with all 10s."""
     client.post("/characters", data=MANUAL_ELF)
     page = client.get("/characters/1").text
+    sheet = " ".join(re.sub(r"<[^>]*>", " ", page.split("</form>")[0]).split())
+    for expected in (
+        "Class &amp; Level Ranger 1 Race Elf",
+        "Dexterity +1 12",
+        "Proficiency +2 Passive Perception 12",
+        "+3 Dexterity (proficient)",
+        "+3 Stealth Dex (proficient)",
+        "+0 Athletics Str",
+        "Armor Class 11 Initiative +1 Speed 30 Maximum HP 10 Total Hit Dice 1d10",
+    ):
+        assert expected in sheet
+    assert "Athletics Str (proficient)" not in sheet  # A Ranger skill that was not chosen
     fields = FieldParser(page).fields
-    expected = {
-        "charname": "Legolas",
-        "classlevel": "Ranger 1",
-        "race": "Elf",
-        "Dexterityscore": "12",
-        "Dexteritymod": "+1",
-        "Wisdommod": "+0",
-        "Dexterity-save": "+3",
-        "Stealth": "+3",
-        "AnimalHandling": "+2",
-        "ac": "11",
-        "speed": "30",
-        "maxhp": str(load_character(1).hp),
-        "totalhd": "1d10",
+    assert {name: fields[name]["value"] for name in ("name", "current_hp", "temporary_hp", "hit_dice")} == {
+        "name": "Legolas",
+        "current_hp": "10",
+        "temporary_hp": "0",
+        "hit_dice": "1",
     }
-    assert {name: fields[name]["value"] for name in expected} == expected
-    assert "- Common\n- Elvish</textarea>" in page
-    checked = {name for name, attributes in fields.items() if "checked" in attributes}
-    assert {"Strength-save-prof", "Dexterity-save-prof", "Stealth-prof", "Perception-prof"} <= checked
-    assert "Athletics-prof" not in checked  # A Ranger skill that was not chosen
+    assert ">\n- Common\n- Elvish</textarea>" in page
+
+
+def test_sheet_offers_every_field_that_is_saved(client) -> None:
+    """Test that the page and the parser agree on the fields."""
+    client.post("/characters", data=MANUAL_ELF)
+    fields = FieldParser(client.get("/characters/1").text).fields
+    assert set(fields) == {"name", *NUMBER_FIELDS, *CHECKBOX_FIELDS, *TEXT_FIELDS}
+
+
+def test_saved_sheet_is_shown_again(client) -> None:
+    """Test every field with its own value, including text that looks like HTML."""
+    client.post("/characters", data=MANUAL_ELF)
+    numbers = {name: str(number) for number, name in enumerate(NUMBER_FIELDS)}
+    texts = {name: f'\n</textarea>"<b>{name}' for name in TEXT_FIELDS}
+    checkboxes = dict.fromkeys(CHECKBOX_FIELDS, "on")
+    response = client.post("/characters/1", data={"name": " Strider ", **numbers, **texts, **checkboxes})
+    assert (response.status_code, response.location) == (303, "/characters/1")
+
+    character = load_character(1)
+    assert character.name == "Strider"
+    assert character.sheet == {**numbers, **texts, **checkboxes}
+    assert (character.hp, character.race) == (10, "Elf")
+
+    page = client.get("/characters/1").text
+    fields = FieldParser(page).fields
+    assert {name: fields[name]["value"] for name in numbers} == numbers
+    assert all("checked" in fields[name] for name in checkboxes)
+    for name in TEXT_FIELDS:
+        shown = fields[name].get("value")
+        if shown is None:
+            shown = html.unescape(re.search(rf'<textarea id="{name}"[^>]*>\n(.*?)</textarea>', page, re.DOTALL)[1])
+        assert shown == texts[name]
+
+
+def test_blank_and_unchecked_fields_stay_that_way(client) -> None:
+    """Test that a cleared field doesn't go back to its first value."""
+    client.post("/characters", data=MANUAL_ELF)
+    client.post("/characters/1", data={"name": "Legolas", "inspiration": "on"})
+    client.post("/characters/1", data={"name": "Legolas"})
+    page = client.get("/characters/1").text
+    fields = FieldParser(page).fields
+    assert fields["current_hp"]["value"] == ""
+    assert "checked" not in fields["inspiration"]
+    assert "- Elvish</textarea>" not in page
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        ({"name": " "}, "Name is required"),
+        ({"name": "Legolas", "gp": "-1"}, "gp must be a whole number between 0 and 1000000."),
+        ({"name": "Legolas", "current_hp": "ten"}, "current_hp must be a whole number between 0 and 1000000."),
+        ({"name": "Legolas", "bonds": "a" * 10_001}, "bonds must be at most 10000 characters."),
+    ],
+)
+def test_bad_sheet_changes_nothing(client, data, message) -> None:
+    """Test that bad input names the problem and saves nothing."""
+    client.post("/characters", data=MANUAL_ELF)
+    before = load_character(1)
+    page = client.post("/characters/1", data=data)
+    assert page.status_code == 400
+    assert message in page.text
+    assert load_character(1) == before
+
+
+def test_delete_removes_one_character(client) -> None:
+    """Test that the others stay."""
+    client.post("/characters", data=MANUAL_ELF)
+    client.post("/characters", data={**MANUAL_ELF, "name": "Tauriel"})
+    response = client.post("/characters/1/delete")
+    assert (response.status_code, response.location) == (303, "/characters")
+    assert [character.name for character in list_characters()] == ["Tauriel"]
+    assert client.get("/characters/1").status_code == 404
+
+
+def test_characters_are_not_deleted_by_a_link(client) -> None:
+    """Test that only a form can delete."""
+    client.post("/characters", data=MANUAL_ELF)
+    assert client.get("/characters/1/delete").status_code == 405
+    assert load_character(1)
 
 
 def test_names_are_escaped_everywhere(client) -> None:
@@ -345,7 +415,7 @@ def test_roll_check(client, monkeypatch, check_type, check, modifier) -> None:
     monkeypatch.setattr("dnd.character.roll_dice", lambda *_: [10])
     client.post("/characters", data=MANUAL_ELF)
     response = client.post("/characters/1/roll", data={"check_type": check_type, "check": check})
-    assert response.json == {"result": 10 + modifier}
+    assert response.json == {"roll": 10, "modifier": modifier, "total": 10 + modifier}
 
 
 @pytest.mark.parametrize(
@@ -362,6 +432,8 @@ def test_missing_character_is_not_found(client, char_id) -> None:
     """Test IDs that were never saved, including one too large for SQLite."""
     assert client.get(f"/characters/{char_id}").status_code == 404
     assert client.post(f"/characters/{char_id}/roll", data={"check_type": "death"}).status_code == 404
+    assert client.post(f"/characters/{char_id}", data={"name": "Nobody"}).status_code == 404
+    assert client.post(f"/characters/{char_id}/delete").status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -379,3 +451,26 @@ def test_navigation_marks_the_current_page(client, path, label) -> None:
     client.post("/characters", data=MANUAL_ELF)
     active = re.findall(r'<a href="[^"]*"\s+class="active">(.*?)</a>', client.get(path).text)
     assert active == ([label] if label else [])
+
+
+@pytest.mark.parametrize("site", ["cross-site", "same-site"])
+@pytest.mark.parametrize("path", ["/characters", "/characters/1", "/characters/1/delete", "/characters/1/roll"])
+def test_other_sites_can_not_send_forms(client, path, site) -> None:
+    """Test every form, including one from another port on this computer."""
+    client.post("/characters", data=MANUAL_ELF)
+    before = list_characters()
+    page = client.post(path, data=MANUAL_ELF, headers={"Sec-Fetch-Site": site})
+    assert page.status_code == 403
+    assert "Forms can only be sent from this site." in page.text
+    assert list_characters() == before
+
+
+@pytest.mark.parametrize("site", ["same-origin", "none"])
+def test_this_site_can_send_forms(client, site) -> None:
+    """Test the header browsers send for the app's own forms."""
+    assert client.post("/characters", data=MANUAL_ELF, headers={"Sec-Fetch-Site": site}).status_code == 303
+
+
+def test_other_sites_can_link_here(client) -> None:
+    """Test that reading a page is still allowed."""
+    assert client.get("/roll", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200

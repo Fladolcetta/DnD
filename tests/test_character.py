@@ -210,7 +210,7 @@ def test_roll_check_adds_the_right_modifier(check_type, check, modifier) -> None
         skills=(Skill.ARCANA, Skill.HISTORY),
     )
     rng = random.Random(1)
-    results = {character.roll_check(check_type, check, rng) for _ in range(1000)}
+    results = {character.roll_check(check_type, check, rng).total for _ in range(1000)}
     assert results == set(range(1 + modifier, 21 + modifier))
 
 

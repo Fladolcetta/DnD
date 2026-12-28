@@ -1,293 +1,198 @@
 {% extends "base.html" %}
 {% from "macros.html" import chip_list, facts, modifier_chips, stat_chips %}
+{% macro text_field(name, label) %}
+  <div>
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" value="{{ character.sheet[name] }}" />
+  </div>
+{% endmacro %}
+{% macro number_field(name, label, default="") %}
+  <div>
+    <label for="{{ name }}">{{ label }}</label>
+    <input type="number"
+           id="{{ name }}"
+           name="{{ name }}"
+           value="{{ character.sheet.get(name, default) }}"
+           min="0"
+           max="{{ max_number }}" />
+  </div>
+{% endmacro %}
+{% macro text_area(name, label, rows, default="") %}
+  <div>
+    <label for="{{ name }}">{{ label }}</label>
+    {# The browser drops the first line break, so a saved one needs another before it #}
+    <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}">
+{{ character.sheet.get(name, default) }}</textarea>
+  </div>
+{% endmacro %}
+{% macro tile(label, value) %}
+  <div class="tile">
+    <dt>{{ label }}</dt>
+    <dd>
+      {{ value }}
+    </dd>
+  </div>
+{% endmacro %}
+{% macro roll_button(check_type, check, modifier, is_proficient, note="") %}
+  <button type="button"
+          class="roll"
+          data-check-type="{{ check_type }}"
+          data-check="{{ check }}">
+    <span class="dot {% if is_proficient %}filled{% endif %}"></span>
+    <span class="modifier">{{ "%+d"|format(modifier) }}</span>
+    <span>{{ check }}
+      {% if note %}<small>{{ note }}</small>{% endif %}
+      {% if is_proficient %}<span class="visually-hidden">(proficient)</span>{% endif %}
+    </span>
+  </button>
+{% endmacro %}
 {% block title %}Character Sheet{% endblock title %}
-{# No viewport tag: phones zoom out to fit the fixed-width form #}
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='sheet.css') }}" />
 {% endblock head %}
 {% block content %}
-  <div class="page">
-    <details class="panel charsheet-panel" open>
-      <summary>Character Sheet</summary>
-      <form class="charsheet" id="sheet">
-        <header>
-          <section class="charname">
-            <label for="charname">Character Name</label>
-            <input id="charname" name="charname" value="{{ character.name }}" />
-          </section>
-          <section class="misc">
-            <ul>
-              <li>
-                <label for="classlevel">Class & Level</label>
-                <input id="classlevel"
-                       name="classlevel"
-                       value="{{ character.dnd_class }} {{ character.level }}" />
-              </li>
-              <li>
-                <label for="background">Background</label>
-                <input id="background" name="background" value="" />
-              </li>
-              <li>
-                <label for="playername">Player Name</label>
-                <input id="playername" name="playername" value="" />
-              </li>
-              <li>
-                <label for="race">Race</label>
-                <input id="race" name="race" value="{{ character.race }}" />
-              </li>
-              <li>
-                <label for="alignment">Alignment</label>
-                <input id="alignment" name="alignment" value="" />
-              </li>
-              <li>
-                <label for="experiencepoints">Experience Points</label>
-                <input id="experiencepoints" name="experiencepoints" value="" />
-              </li>
-            </ul>
-          </section>
-        </header>
-        <main>
-          <section>
-            <section class="attributes">
-              <div class="scores">
-                <ul>
-                  {% for ability, score in character.stats.items() %}
-                    <li>
-                      <div class="score">
-                        <label for="{{ ability }}score">{{ ability }}</label>
-                        <input id="{{ ability }}score"
-                               name="{{ ability }}score"
-                               value="{{ score }}"
-                               class="stat" />
-                      </div>
-                      <div class="modifier">
-                        <input name="{{ ability }}mod"
-                               value="{{ "%+d"|format(character.find_modifier_stat(ability)) }}"
-                               class="statmod" />
-                      </div>
-                    </li>
-                  {% endfor %}
-                </ul>
-              </div>
-              <div class="attr-applications">
-                <div class="inspiration box">
-                  <div class="label-container">
-                    <label for="inspiration">Inspiration</label>
-                  </div>
-                  <input id="inspiration" name="inspiration" type="checkbox" />
-                </div>
-                <div class="proficiencybonus box">
-                  <div class="label-container">
-                    <label for="proficiencybonus">Proficiency Bonus</label>
-                  </div>
-                  <input id="proficiencybonus"
-                         name="proficiencybonus"
-                         value="{{ character.proficiency_bonus }}" />
-                </div>
-                <div class="saves list-section box">
-                  <ul>
-                    {% for ability, modifier in character.saving_throws.items() %}
-                      <li>
-                        <label for="{{ ability }}-save">{{ ability }}</label>
-                        <input id="{{ ability }}-save"
-                               name="{{ ability }}-save"
-                               value="{{ "%+d"|format(modifier) }}"
-                               type="text" />
-                        <input name="{{ ability }}-save-prof"
-                               type="checkbox"
-                               {% if ability in character.save_proficiencies %}checked{% endif %} />
-                      </li>
-                    {% endfor %}
-                  </ul>
-                  <div class="label">Saving Throws</div>
-                </div>
-                <div class="skills list-section box">
-                  <ul>
-                    {% for skill, modifier in character.all_skills.items() %}
-                      {% set field = skill|replace(" ", "") %}
-                      <li>
-                        <label for="{{ field }}">{{ skill }} <span class="skill">({{ skill_abilities[skill][:3] }})</span></label>
-                        <input id="{{ field }}"
-                               name="{{ field }}"
-                               value="{{ "%+d"|format(modifier) }}"
-                               type="text" />
-                        <input name="{{ field }}-prof"
-                               type="checkbox"
-                               {% if skill in character.skill_proficiencies %}checked{% endif %} />
-                      </li>
-                    {% endfor %}
-                  </ul>
-                  <div class="label">Skills</div>
-                </div>
-              </div>
-            </section>
-            <div class="passive-perception box">
-              <div class="label-container">
-                <label for="passiveperception">Passive Wisdom (Perception)</label>
-              </div>
-              <input id="passiveperception"
-                     name="passiveperception"
-                     value="{{ character.passive_perception }}" />
-            </div>
-            <div class="otherprofs box textblock">
-              <label for="otherprofs">Other Proficiencies and Languages</label>
-              <textarea id="otherprofs" name="otherprofs">{{ "- " ~ character.languages|join("\n- ") }}</textarea>
-            </div>
-          </section>
-          <section>
-            <section class="combat">
-              <div class="armorclass">
-                <div>
-                  <label for="ac">Armor Class</label>
-                  <input id="ac" name="ac" value="{{ character.ac }}" type="text" />
-                </div>
-              </div>
-              <div class="initiative">
-                <div>
-                  <label for="initiative">Initiative</label>
-                  <input id="initiative"
-                         name="initiative"
-                         value="{{ character.initiative }}"
-                         type="text" />
-                </div>
-              </div>
-              <div class="speed">
-                <div>
-                  <label for="speed">Speed</label>
-                  <input id="speed" name="speed" value="{{ character.speed }}" type="text" />
-                </div>
-              </div>
-              <div class="hp">
-                <div class="regular">
-                  <div class="max">
-                    <label for="maxhp">Hit Point Maximum</label>
-                    <input id="maxhp" name="maxhp" value="{{ character.hp }}" type="text" />
-                  </div>
-                  <div class="current">
-                    <label for="currenthp">Current Hit Points</label>
-                    <input id="currenthp"
-                           name="currenthp"
-                           value="{{ character.hp }}"
-                           type="text" />
-                  </div>
-                </div>
-                <div class="temporary">
-                  <label for="temphp">Temporary Hit Points</label>
-                  <input id="temphp" name="temphp" value="0" type="text" />
-                </div>
-              </div>
-              <div class="hitdice">
-                <div>
-                  <div class="total">
-                    <label for="totalhd">Total</label>
-                    <input id="totalhd"
-                           name="totalhd"
-                           value="{{ character.hit_die }}"
-                           type="text" />
-                  </div>
-                  <div class="remaining">
-                    <label for="remaininghd">Hit Dice</label>
-                    <input id="remaininghd"
-                           name="remaininghd"
-                           value="{{ character.level }}"
-                           type="text" />
-                  </div>
-                </div>
-              </div>
-              <div class="deathsaves">
-                <div>
-                  <div class="label">
-                    <label>Death Saves</label>
-                  </div>
-                  <div class="marks">
-                    <div class="deathsuccesses">
-                      <label>Successes</label>
-                      <div class="bubbles">
-                        <input name="deathsuccess1" type="checkbox" />
-                        <input name="deathsuccess2" type="checkbox" />
-                      </div>
-                    </div>
-                    <div class="deathfails">
-                      <label>Failures</label>
-                      <div class="bubbles">
-                        <input name="deathfail1" type="checkbox" />
-                        <input name="deathfail2" type="checkbox" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-            <section class="attacksandspellcasting">
-              <div>
-                <label>Attacks & Spellcasting</label>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Atk Bonus</th>
-                      <th>Damage/Type</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {% for row in range(1, 4) %}
-                      <tr>
-                        <td>
-                          <input name="atkname{{ row }}" type="text" />
-                        </td>
-                        <td>
-                          <input name="atkbonus{{ row }}" type="text" />
-                        </td>
-                        <td>
-                          <input name="atkdamage{{ row }}" type="text" />
-                        </td>
-                      </tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-                <textarea> </textarea>
-              </div>
-            </section>
-            <section class="equipment">
-              <div>
-                <label>Equipment</label>
-                <div class="money">
-                  <ul>
-                    {% for coin in ("cp", "sp", "ep", "gp", "pp") %}
-                      <li>
-                        <label for="{{ coin }}">{{ coin }}</label>
-                        <input id="{{ coin }}" name="{{ coin }}" value="" />
-                      </li>
-                    {% endfor %}
-                  </ul>
-                </div>
-                <textarea> </textarea>
-              </div>
-            </section>
-          </section>
-          <section>
-            <section class="flavor">
-              {% for field in ("personality", "ideals", "bonds", "flaws") %}
-                <div class="{{ field }}">
-                  <label for="{{ field }}">{{ field|capitalize }}</label>
-                  <textarea id="{{ field }}" name="{{ field }}"> </textarea>
-                </div>
+  <main class="page wide ui">
+    <h1>{{ character.name }}</h1>
+    <form class="sheet"
+          id="sheet"
+          method="post"
+          action="{{ url_for('pages.update_character', char_id=character.char_id) }}"
+          data-roll-url="{{ url_for('pages.roll_check', char_id=character.char_id) }}">
+      <section class="card sheet-header">
+        <div>
+          <label for="name">Character Name</label>
+          <input id="name" name="name" value="{{ character.name }}" required />
+        </div>
+        {{ text_field("player_name", "Player Name") }}
+        {{ text_field("background", "Background") }}
+        {{ text_field("alignment", "Alignment") }}
+        {{ number_field("experience", "Experience Points") }}
+        <dl class="tiles">
+          {{ tile("Class & Level", character.dnd_class ~ " " ~ character.level) }}
+          {{ tile("Race", character.race) }}
+        </dl>
+      </section>
+      <div class="sheet-columns">
+        <div>
+          <section class="card">
+            <h2>Abilities</h2>
+            <div class="abilities">
+              {% for ability, score in character.stats.items() %}
+                <button type="button"
+                        class="ability"
+                        data-check-type="stat"
+                        data-check="{{ ability }}">
+                  <span>{{ ability }}</span>
+                  <strong>{{ "%+d"|format(character.find_modifier_stat(ability)) }}</strong>
+                  <span>{{ score }}</span>
+                </button>
               {% endfor %}
-            </section>
-            <section class="features">
-              <div>
-                <label for="features">Features & Traits</label>
-                <textarea id="features" name="features">{{ "- " ~ character.traits|join("\n- ") }}</textarea>
-              </div>
-            </section>
+            </div>
+            <dl class="tiles">
+              {{ tile("Proficiency", "%+d"|format(character.proficiency_bonus)) }}
+              {{ tile("Passive Perception", character.passive_perception) }}
+            </dl>
+            <label class="check">
+              <input type="checkbox"
+                     name="inspiration"
+                     {% if "inspiration" in character.sheet %}checked{% endif %} />
+              Inspiration
+            </label>
           </section>
-        </main>
-      </form>
-    </details>
+          <section class="card">
+            <h2>Saving Throws</h2>
+            {% for ability, modifier in character.saving_throws.items() %}
+              {{ roll_button("save", ability, modifier, ability in character.save_proficiencies) }}
+            {% endfor %}
+          </section>
+          <section class="card">
+            <h2>Skills</h2>
+            {% for skill, modifier in character.all_skills.items() %}
+              {{ roll_button("skill", skill, modifier, skill in character.skill_proficiencies, skill_abilities[skill][:3]) }}
+            {% endfor %}
+          </section>
+        </div>
+        <div>
+          <section class="card">
+            <h2>Combat</h2>
+            <dl class="tiles">
+              {{ tile("Armor Class", character.ac) }}
+              {{ tile("Initiative", "%+d"|format(character.initiative)) }}
+              {{ tile("Speed", character.speed) }}
+              {{ tile("Maximum HP", character.hp) }}
+              {{ tile("Total Hit Dice", character.hit_die) }}
+            </dl>
+            <div class="field-row">
+              {{ number_field("current_hp", "Current HP", character.hp) }}
+              {{ number_field("temporary_hp", "Temporary HP", 0) }}
+              {{ number_field("hit_dice", "Hit Dice Left", character.level) }}
+            </div>
+            <h3>Death Saves</h3>
+            {% for result, label in (("success", "Successes"), ("failure", "Failures")) %}
+              <div class="death-saves">
+                <span>{{ label }}</span>
+                {% for number in (1, 2, 3) %}
+                  {% set name = "death_%s_%d"|format(result, number) %}
+                  <input type="checkbox"
+                         name="{{ name }}"
+                         aria-label="{{ label }} {{ number }}"
+                         {% if name in character.sheet %}checked{% endif %} />
+                {% endfor %}
+              </div>
+            {% endfor %}
+            <button type="button"
+                    class="button small"
+                    data-check-type="death"
+                    data-check="">Roll Death Save</button>
+          </section>
+          <section class="card">
+            <h2>Attacks & Spellcasting</h2>
+            <div class="attacks">
+              <span>Name</span>
+              <span>Bonus</span>
+              <span>Damage/Type</span>
+              {% for row in (1, 2, 3) %}
+                {% for column in ("name", "bonus", "damage") %}
+                  {% set name = "attack_%s_%d"|format(column, row) %}
+                  <input name="{{ name }}"
+                         aria-label="Attack {{ row }} {{ column }}"
+                         value="{{ character.sheet[name] }}" />
+                {% endfor %}
+              {% endfor %}
+            </div>
+            {{ text_area("attack_notes", "Attack Notes", 4) }}
+          </section>
+          <section class="card">
+            <h2>Equipment</h2>
+            <div class="field-row">{% for coin in coins %}{{ number_field(coin, coin|upper) }}{% endfor %}</div>
+            {{ text_area("equipment", "Items", 8) }}
+          </section>
+        </div>
+        <div>
+          <section class="card">
+            <h2>Personality</h2>
+            {{ text_area("personality", "Personality Traits", 3) }}
+            {{ text_area("ideals", "Ideals", 3) }}
+            {{ text_area("bonds", "Bonds", 3) }}
+            {{ text_area("flaws", "Flaws", 3) }}
+          </section>
+          <section class="card">
+            <h2>Features & Languages</h2>
+            {{ text_area("features", "Features & Traits", 10, "- " ~ character.traits|join("\n- ")) }}
+            {{ text_area("proficiencies", "Other Proficiencies & Languages", 6, "- " ~ character.languages|join("\n- ")) }}
+          </section>
+        </div>
+      </div>
+      <div class="save-bar">
+        <span id="roll_result" role="status">Click an ability, saving throw or skill to roll it.</span>
+        <button class="button" type="submit">Save</button>
+      </div>
+    </form>
     <details class="panel">
       <summary>All Details</summary>
-      <div class="ui">
+      <div>
         {{ facts([
+          ("ID", character.char_id),
           ("Name", character.name),
           ("Race", character.race),
           ("Class", character.dnd_class),
@@ -309,34 +214,15 @@
       </div>
     </details>
     <details class="panel">
-      <summary>Character ID</summary>
-      <div class="ui">{{ character.char_id }}</div>
+      <summary>Delete Character</summary>
+      <form method="post"
+            action="{{ url_for('pages.remove_character', char_id=character.char_id) }}">
+        <p>This permanently deletes {{ character.name }}.</p>
+        <button class="button" type="submit">Delete Permanently</button>
+      </form>
     </details>
-    <details class="panel">
-      <summary>Roll Check</summary>
-      <div class="ui"
-           id="roll_check"
-           data-url="{{ url_for('pages.roll_check', char_id=character.char_id) }}">
-        <div class="roll-check">
-          <select id="check_type" aria-label="Check type">
-            <option value="stat">Stat Check</option>
-            <option value="skill">Skill Check</option>
-            <option value="save">Saving Throw</option>
-            <option value="death">Death Save</option>
-          </select>
-          <select id="stat_select" aria-label="Ability">
-            {% for ability in character.stats %}<option value="{{ ability }}">{{ ability }}</option>{% endfor %}
-          </select>
-          <select id="skill_select" aria-label="Skill" hidden>
-            {% for skill in character.all_skills %}<option value="{{ skill }}">{{ skill }}</option>{% endfor %}
-          </select>
-          <button class="button" type="button" id="roll_button">Roll</button>
-        </div>
-        <div class="roll-result" id="roll_result" role="status"></div>
-      </div>
-    </details>
-  </div>
+  </main>
 {% endblock content %}
 {% block scripts %}
-  <script src="{{ url_for('static', filename='roll_check.js') }}"></script>
+  <script src="{{ url_for('static', filename='sheet.js') }}"></script>
 {% endblock scripts %}
