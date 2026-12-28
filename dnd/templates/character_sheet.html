@@ -213,6 +213,17 @@
         {{ modifier_chips("Saving Throws", character.saving_throws) }}
       </div>
     </details>
+    {% if character.level < max_level %}
+      <details class="panel">
+        <summary>Level Up</summary>
+        <form method="post"
+              action="{{ url_for('pages.level_up_character', char_id=character.char_id) }}">
+          <p>Level {{ character.level + 1 }} adds {{ character.next_level_hp }} HP and a hit die.</p>
+          <input type="hidden" name="level" value="{{ character.level }}" />
+          <button class="button" type="submit">Level Up</button>
+        </form>
+      </details>
+    {% endif %}
     <details class="panel">
       <summary>Delete Character</summary>
       <form method="post"

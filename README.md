@@ -33,7 +33,7 @@ docker compose run --rm --user root app chown -R 1000 /data
 
 - Dice Roller
 - Character Generator
-- Character Sheet: click to roll, and save changes
+- Character Sheet: click to roll, save changes, and level up
 - Race Details
 - Class Details
 

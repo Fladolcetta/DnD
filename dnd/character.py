@@ -2,7 +2,7 @@
 
 import random
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Self
 
 from dnd.dice import SYSTEM_RANDOM, roll_ability_score, roll_dice
@@ -11,6 +11,7 @@ from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
 MIN_BASE_ABILITY = 1
 MAX_BASE_ABILITY = 20
 MIN_HP = 1
+MAX_LEVEL = 20
 
 # Rolls left over after the class's best and worst abilities go to these, highest first
 LEFTOVER_ROLL_ORDER = (
@@ -97,7 +98,7 @@ class Character:
     @property
     def proficiency_bonus(self) -> int:
         """Bonus for proficient skills and saving throws."""
-        return 2
+        return 2 + (self.level - 1) // 4
 
     @property
     def speed(self) -> int:
@@ -159,6 +160,24 @@ class Character:
     def passive_perception(self) -> int:
         """Passive perception score."""
         return 10 + self.all_skills[Skill.PERCEPTION]
+
+    @property
+    def next_level_hp(self) -> int:
+        """HP gained at the next level: the hit die's average, rounded up, plus Constitution."""
+        average_roll = CLASSES[self.dnd_class].hit_die // 2 + 1
+        return max(MIN_HP, average_roll + self.find_modifier_stat(Ability.CONSTITUTION))
+
+    def level_up(self) -> Self:
+        """Return the character one level higher, with the new HP and hit die ready to use."""
+        if self.level >= MAX_LEVEL:
+            message = f"Level {MAX_LEVEL} is the highest level."
+            raise ValueError(message)
+        sheet = dict(self.sheet)
+        for name, gain in (("current_hp", self.next_level_hp), ("hit_dice", 1)):
+            # A field that was never saved already follows the maximum
+            if sheet.get(name):
+                sheet[name] = str(int(sheet[name]) + gain)
+        return replace(self, level=self.level + 1, hp=self.hp + self.next_level_hp, sheet=sheet)
 
     def find_modifier_stat(self, ability: Ability) -> int:
         """Return the modifier for one of the character's abilities."""
