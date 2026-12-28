@@ -15,6 +15,7 @@ MANUAL_ELF = {
     "name": "Legolas",
     "race": "Elf",
     "character_class": "Ranger",
+    "skills": ["Animal Handling", "Stealth", "Survival"],
     **{ability.value: "10" for ability in Ability},
 }
 
@@ -120,7 +121,7 @@ def test_class_details(client) -> None:
     """Test one class in full."""
     assert visible_text(client.get("/classes?submit=submit&character_class=Wizard").text) == (
         "Wizard Primary Stat Intelligence Hit Die 6 "
-        "Skill Proficiencies Arcana History Insight Investigation Medicine Religion "
+        "Skills (choose 2) Arcana History Insight Investigation Medicine Religion "
         "Saving Throw Proficiencies Intelligence Wisdom"
     )
 
@@ -210,6 +211,16 @@ def test_create_with_rolled_stats(client) -> None:
     assert client.post("/characters", data=data).status_code == 303
     (character,) = list_characters()
     assert (character.name, character.race, character.dnd_class) == ("Gimli", "Dwarf", "Fighter")
+    assert len(character.skills) == 2
+
+
+def test_create_form_describes_the_skill_choices(client) -> None:
+    """Test the data the form's script reads."""
+    page = client.get("/characters/new").text
+    assert re.search(r'<option value="Elf"\s+data-skills="Perception"', page)
+    assert re.search(r'<option value="Human"\s+data-skills=""', page)
+    assert re.search(r'<option value="Bard"\s+data-skills="Acrobatics\|[^"]*\|Survival"\s+data-num-skills="3"', page)
+    assert len(re.findall(r'type="checkbox" name="skills"', page)) == 18
 
 
 @pytest.mark.parametrize(
@@ -218,6 +229,8 @@ def test_create_with_rolled_stats(client) -> None:
         ({"name": "  "}, "Name is required"),
         ({"race": "Orc"}, "Unknown race: Orc"),
         ({"character_class": ""}, "Unknown class: "),
+        ({"skills": []}, "Choose 3 different skills from: Animal Handling, Athletics"),
+        ({"skills": ["Juggling"]}, "&#39;Juggling&#39; is not a valid Skill"),
         ({"Wisdom": ""}, "Wisdom must be a whole number."),
         ({"Wisdom": "ten"}, "Wisdom must be a whole number."),
         ({"Wisdom": "21"}, "Stat value for Wisdom must be between 1 and 20"),
@@ -285,8 +298,8 @@ def test_sheet_values(client) -> None:
     assert {name: fields[name]["value"] for name in expected} == expected
     assert "- Common\n- Elvish</textarea>" in page
     checked = {name for name, attributes in fields.items() if "checked" in attributes}
-    assert {"Strength-save-prof", "Dexterity-save-prof", "Stealth-prof"} <= checked
-    assert "Arcana-prof" not in checked
+    assert {"Strength-save-prof", "Dexterity-save-prof", "Stealth-prof", "Perception-prof"} <= checked
+    assert "Athletics-prof" not in checked  # A Ranger skill that was not chosen
 
 
 def test_names_are_escaped_everywhere(client) -> None:

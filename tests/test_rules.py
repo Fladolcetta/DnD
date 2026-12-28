@@ -66,6 +66,7 @@ def test_class_details() -> None:
     assert monk.primary_abilities == ("Dexterity", "Wisdom")
     assert monk.worst_ability == "Intelligence"
     assert monk.saving_throws == ("Strength", "Dexterity")
+    assert monk.num_skills == 2
     assert monk.skills == ("Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth")
 
 
@@ -75,6 +76,15 @@ def test_class_data_is_consistent(character_class) -> None:
     assert character_class.worst_ability not in character_class.primary_abilities
     assert len(set(character_class.saving_throws)) == 2
     assert len(set(character_class.skills)) == len(character_class.skills)
+    assert character_class.num_skills < len(character_class.skills)
+
+
+def test_races_that_give_skills() -> None:
+    """Test Keen Senses and Menacing."""
+    assert {name: race.skills for name, race in RACES.items() if race.skills} == {
+        "Elf": ("Perception",),
+        "Half-Orc": ("Intimidation",),
+    }
 
 
 @pytest.mark.parametrize(

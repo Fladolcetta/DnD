@@ -5,7 +5,7 @@ from werkzeug.wrappers import Response as BaseResponse
 
 from dnd.character import MAX_BASE_ABILITY, MIN_BASE_ABILITY, Character
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
-from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability
+from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
 from dnd.storage import list_characters, load_character, save_character
 
 pages = Blueprint("pages", __name__)
@@ -74,6 +74,7 @@ def new_character() -> str:
         races=RACES,
         classes=CLASSES,
         abilities=Ability,
+        skills=Skill,
         min_ability=MIN_BASE_ABILITY,
         max_ability=MAX_BASE_ABILITY,
     )
@@ -83,12 +84,17 @@ def new_character() -> str:
 def create_character() -> BaseResponse:
     """Save a new character, then redirect to its sheet."""
     form = request.form
+    is_manual = form.get("create_type") != "roll"
     base_abilities = None
-    if form.get("create_type") != "roll":
+    if is_manual:
         base_abilities = {ability: _parse_whole_number(ability, form.get(ability, "")) for ability in Ability}
     try:
         character = Character.create(
-            form.get("name", ""), form.get("race", ""), form.get("character_class", ""), base_abilities
+            form.get("name", ""),
+            form.get("race", ""),
+            form.get("character_class", ""),
+            base_abilities,
+            skills=[Skill(skill) for skill in form.getlist("skills")] if is_manual else None,
         )
     except ValueError as error:
         abort(400, str(error))

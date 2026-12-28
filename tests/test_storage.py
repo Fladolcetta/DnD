@@ -1,12 +1,16 @@
 """Tests for storing characters in a real SQLite file."""
 
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from dnd.character import Character
 from dnd.rules import CLASSES, RACES, Ability
-from dnd.storage import list_characters, load_character, save_character
+from dnd.storage import MIGRATIONS, list_characters, load_character, save_character
 
 
 @pytest.mark.parametrize("race", RACES)
@@ -61,3 +65,40 @@ def test_database_is_created_where_configured(database) -> None:
     assert not database.parent.exists()
     list_characters()
     assert database.is_file()
+
+
+@pytest.fixture(name="old_database")
+def fixture_old_database(database) -> Path:
+    """Return a database from before migrations were numbered, holding a Rogue."""
+    database.parent.mkdir()
+    with closing(sqlite3.connect(database, autocommit=True)) as connection:
+        connection.executescript(MIGRATIONS[0])
+        connection.execute("INSERT INTO characters VALUES (1, 'Old', 'Human', 'Rogue', 1, 9, 10, 11, 12, 13, 14, 15)")
+    return database
+
+
+@pytest.mark.usefixtures("old_database")
+def test_old_characters_keep_their_values_and_skills() -> None:
+    """Test that updating the database changes nothing a player sees."""
+    character = load_character(1)
+    assert (character.name, character.hp, character.base_abilities["Charisma"]) == ("Old", 9, 15)
+    assert set(character.skills) == set(CLASSES["Rogue"].skills)
+
+
+def test_workers_can_update_the_database_at_the_same_time(old_database) -> None:
+    """Test that each migration runs once when several requests arrive together."""
+    with ThreadPoolExecutor(8) as executor:
+        results = list(executor.map(load_character, [1] * 32))
+    assert {character.name for character in results} == {"Old"}
+    with closing(sqlite3.connect(old_database)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (len(MIGRATIONS),)
+
+
+def test_failed_migration_changes_nothing(old_database, monkeypatch) -> None:
+    """Test an error after an earlier statement worked."""
+    monkeypatch.setattr("dnd.storage.MIGRATIONS", [*MIGRATIONS, "DELETE FROM characters; SELECT * FROM missing;"])
+    with pytest.raises(sqlite3.OperationalError, match="missing"):
+        list_characters()
+    with closing(sqlite3.connect(old_database)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM characters").fetchone() == (1,)

@@ -1,7 +1,7 @@
 """Characters: the facts to store, and everything calculated from them."""
 
 import random
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Self
 
@@ -37,19 +37,22 @@ class Character:
     dnd_class: str
     base_abilities: Mapping[Ability, int]
     hp: int
+    skills: tuple[Skill, ...]
     level: int = 1
     char_id: int | None = None
 
     @classmethod
-    def create(
+    def create(  # noqa: PLR0913
         cls,
         name: str,
         race: str,
         dnd_class: str,
         base_abilities: Mapping[Ability, int] | None = None,
+        *,
+        skills: Collection[Skill] | None = None,
         rng: random.Random = SYSTEM_RANDOM,
     ) -> Self:
-        """Create a level 1 character, rolling HP and any abilities not given."""
+        """Create a level 1 character, rolling the abilities and picking the skills if not given."""
         name = name.strip()
         if not name:
             message = "Name is required"
@@ -59,15 +62,19 @@ class Character:
         if base_abilities is None:
             base_abilities = _roll_base_abilities(dnd_class, rng)
         _validate_base_abilities(base_abilities)
+        skill_options = _get_skill_options(race, dnd_class)
+        if skills is None:
+            skills = rng.sample(skill_options, CLASSES[dnd_class].num_skills)
+        _validate_skills(skills, skill_options, CLASSES[dnd_class].num_skills)
 
         constitution = base_abilities[Ability.CONSTITUTION] + RACES[race].ability_bonuses.get(Ability.CONSTITUTION, 0)
-        rolled_hp = sum(roll_dice(1, CLASSES[dnd_class].hit_die, rng)) + ability_modifier(constitution)
         return cls(
             name=name,
             race=race,
             dnd_class=dnd_class,
             base_abilities=base_abilities,
-            hp=max(MIN_HP, rolled_hp),
+            hp=max(MIN_HP, CLASSES[dnd_class].hit_die + ability_modifier(constitution)),
+            skills=tuple(sorted(skills)),
         )
 
     @property
@@ -104,7 +111,7 @@ class Character:
     @property
     def skill_proficiencies(self) -> list[Skill]:
         """Skills that get the proficiency bonus."""
-        return list(CLASSES[self.dnd_class].skills)
+        return sorted({*self.skills, *RACES[self.race].skills})
 
     @property
     def save_proficiencies(self) -> list[Ability]:
@@ -178,6 +185,18 @@ def _validate_base_abilities(base_abilities: Mapping[Ability, int]) -> None:
         if not MIN_BASE_ABILITY <= base_abilities[ability] <= MAX_BASE_ABILITY:
             message = f"Stat value for {ability} must be between {MIN_BASE_ABILITY} and {MAX_BASE_ABILITY}"
             raise ValueError(message)
+
+
+def _get_skill_options(race: str, dnd_class: str) -> list[Skill]:
+    """Return the class skills to choose from, without those the race already gives."""
+    return [skill for skill in CLASSES[dnd_class].skills if skill not in RACES[race].skills]
+
+
+def _validate_skills(skills: Collection[Skill], options: Collection[Skill], num_skills: int) -> None:
+    is_valid_choice = len(skills) == len(set(skills)) == num_skills and set(skills) <= set(options)
+    if not is_valid_choice:
+        message = f"Choose {num_skills} different skills from: {', '.join(options)}"
+        raise ValueError(message)
 
 
 def _roll_base_abilities(dnd_class: str, rng: random.Random) -> dict[Ability, int]:

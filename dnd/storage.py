@@ -1,5 +1,6 @@
 """Store characters in SQLite."""
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -8,9 +9,10 @@ from dataclasses import replace
 from pathlib import Path
 
 from dnd.character import Character
-from dnd.rules import Ability
+from dnd.rules import Ability, Skill
 
-SCHEMA = (Path(__file__).parent / "schema.sql").read_text()
+# Applied in order. Never edit one that has been merged: add another file instead.
+MIGRATIONS = [path.read_text() for path in sorted((Path(__file__).parent / "migrations").glob("*.sql"))]
 # The largest integer SQLite can hold; it raises an error for anything above
 MAX_ID = 2**63 - 1
 
@@ -18,11 +20,11 @@ DEFAULT_DATABASE = Path(__file__).parent.parent / "instance" / "dnd.sqlite3"
 
 INSERT_CHARACTER = """
     INSERT INTO characters (
-        name, race, dnd_class, level, hp,
+        name, race, dnd_class, level, hp, skills,
         strength, dexterity, constitution, intelligence, wisdom, charisma
     )
     VALUES (
-        :name, :race, :dnd_class, :level, :hp,
+        :name, :race, :dnd_class, :level, :hp, :skills,
         :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma
     )
     RETURNING id
@@ -37,6 +39,7 @@ def save_character(character: Character) -> Character:
         "dnd_class": character.dnd_class,
         "level": character.level,
         "hp": character.hp,
+        "skills": json.dumps(character.skills),
         **{ability.lower(): score for ability, score in character.base_abilities.items()},
     }
     with _connect() as connection:
@@ -68,17 +71,36 @@ def _character_from_row(row: sqlite3.Row) -> Character:
         dnd_class=row["dnd_class"],
         level=row["level"],
         hp=row["hp"],
+        skills=tuple(Skill(skill) for skill in json.loads(row["skills"])),
         base_abilities={ability: row[ability.lower()] for ability in Ability},
     )
 
 
 @contextmanager
 def _connect() -> Iterator[sqlite3.Connection]:
-    """Open the database, creating it if needed, and commit unless there is an error."""
+    """Open the database, creating or updating it if needed. Each statement commits on its own."""
     database = Path(os.environ.get("DND_DATABASE", DEFAULT_DATABASE))
     database.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(database)) as connection:
+    with closing(sqlite3.connect(database, autocommit=True)) as connection:
         connection.row_factory = sqlite3.Row
-        connection.executescript(SCHEMA)
-        with connection:
-            yield connection
+        if _get_schema_version(connection) < len(MIGRATIONS):
+            _migrate(connection)
+        yield connection
+
+
+def _get_schema_version(connection: sqlite3.Connection) -> int:
+    return int(connection.execute("PRAGMA user_version").fetchone()[0])
+
+
+def _migrate(connection: sqlite3.Connection) -> None:
+    """Apply the missing migrations, all or none."""
+    # Lock first, then read the version again: another worker may have just migrated
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        for migration in MIGRATIONS[_get_schema_version(connection) :]:
+            connection.executescript(migration)
+        connection.execute(f"PRAGMA user_version = {len(MIGRATIONS)}")
+    except sqlite3.Error:
+        connection.execute("ROLLBACK")
+        raise
+    connection.execute("COMMIT")
