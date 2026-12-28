@@ -7,10 +7,9 @@ from flask.testing import FlaskClient
 
 from dnd.app import create_app
 from dnd.rules import CLASSES, RACES, Ability
-from dnd.storage import list_characters
+from dnd.storage import list_characters, load_character
 
 MANUAL_ELF = {
-    "submit": "submit",
     "create_type": "manual",
     "name": "Legolas",
     "race": "Elf",
@@ -25,7 +24,7 @@ def fixture_client() -> FlaskClient:
     return create_app().test_client()
 
 
-@pytest.mark.parametrize("path", ["/roll", "/races", "/classes", "/character_sheet", "/table"])
+@pytest.mark.parametrize("path", ["/roll", "/races", "/classes", "/characters", "/characters/new"])
 def test_pages_load(client, path) -> None:
     """Test that every page works with an empty database."""
     assert client.get(path).status_code == 200
@@ -34,66 +33,6 @@ def test_pages_load(client, path) -> None:
 def test_home_redirects_to_roll(client) -> None:
     """Test the home page."""
     assert client.get("/").location == "/roll"
-
-
-def test_opening_the_create_form_saves_nothing(client) -> None:
-    """Test the form before it is submitted."""
-    client.get("/character_sheet")
-    assert list_characters() == []
-
-
-def test_created_character_looks_the_same_when_loaded(client) -> None:
-    """Test that creating and loading show the same sheet."""
-    created = client.get("/character_sheet", query_string=MANUAL_ELF)
-    assert created.status_code == 200
-    assert '<input name="race" value="Elf" />' in created.text
-    for _ in range(3):
-        assert client.get("/load_character?char_id=1").text == created.text
-
-
-def test_create_with_rolled_stats(client) -> None:
-    """Test the other creation type."""
-    client.get("/character_sheet", query_string={**MANUAL_ELF, "create_type": "roll"})
-    (character,) = list_characters()
-    assert (character.name, character.race, character.dnd_class) == ("Legolas", "Elf", "Ranger")
-
-
-def test_table_puts_values_under_the_right_headings(client) -> None:
-    """Test every column, with a different score for each ability."""
-    scores = {ability.value: str(score) for score, ability in enumerate(Ability, start=11)}
-    client.get("/character_sheet", query_string={**MANUAL_ELF, **scores})
-    table = client.get("/table").text
-    headings = re.findall(r"<th>(.*?)</th>", table)
-    values = re.findall(r"<td>(.*?)</td>", table)
-    row = dict(zip(headings, values, strict=False))
-    assert row == {
-        "ID": "1",
-        "Name": "Legolas",
-        "Race": "Elf",
-        "Class": "Ranger",
-        "Str": "11",
-        "Dex": "14",  # 12 + 2 for an Elf
-        "Con": "13",
-        "Int": "15",  # 14 + 1 for an Elf
-        "Wis": "15",
-        "Cha": "16",
-    }
-    assert "/load_character?char_id=1" in table
-
-
-def test_roll_check(client) -> None:
-    """Test a skill check: a d20 plus 3 for a proficient Elf with 12 Dexterity."""
-    client.get("/character_sheet", query_string=MANUAL_ELF)
-    check = {"char_id": "1", "check_type": "skill", "check": "Stealth"}
-    for _ in range(50):
-        assert 4 <= int(client.post("/roll_check", json=check).json["result"]) <= 23
-
-
-def test_missing_character_is_not_found(client) -> None:
-    """Test an id that was never saved, on both routes that take one."""
-    check = {"char_id": "9", "check_type": "death", "check": ""}
-    assert client.get("/load_character?char_id=9").status_code == 404
-    assert client.post("/roll_check", json=check).status_code == 404
 
 
 def visible_text(html) -> str:
@@ -196,9 +135,143 @@ def test_unknown_things_are_not_found(client, path, message) -> None:
     assert "Roll Dice" in page.text
 
 
-def test_table_escapes_names(client) -> None:
-    """Test that a name can't add HTML to the table."""
-    client.get("/character_sheet", query_string={**MANUAL_ELF, "name": "<script>alert(1)</script>"})
-    table = client.get("/table").text
-    assert "<script>alert(1)" not in table
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in table
+def test_create_redirects_to_a_sheet_that_stays_the_same(client) -> None:
+    """Test creating a character, then loading it again."""
+    response = client.post("/characters", data=MANUAL_ELF)
+    assert (response.status_code, response.location) == (303, "/characters/1")
+    first = client.get("/characters/1")
+    assert first.status_code == 200
+    assert client.get("/characters/1").text == first.text
+    assert len(list_characters()) == 1
+
+
+def test_create_with_rolled_stats(client) -> None:
+    """Test the other creation type, which sends no stats."""
+    data = {"create_type": "roll", "name": "Gimli", "race": "Dwarf", "character_class": "Fighter"}
+    assert client.post("/characters", data=data).status_code == 303
+    (character,) = list_characters()
+    assert (character.name, character.race, character.dnd_class) == ("Gimli", "Dwarf", "Fighter")
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"race": "Orc"}, "Unknown race: Orc"),
+        ({"character_class": ""}, "Unknown class: "),
+        ({"Wisdom": ""}, "Wisdom must be a whole number."),
+        ({"Wisdom": "ten"}, "Wisdom must be a whole number."),
+        ({"Wisdom": "21"}, "Stat value for Wisdom must be between 1 and 20"),
+    ],
+)
+def test_create_rejects_bad_input(client, changes, message) -> None:
+    """Test that bad input names the problem and saves nothing."""
+    page = client.post("/characters", data={**MANUAL_ELF, **changes})
+    assert page.status_code == 400
+    assert message in page.text
+    assert list_characters() == []
+
+
+def test_sheet_values(client) -> None:
+    """Test the calculated values for a level 1 Elf Ranger with all 10s."""
+    client.post("/characters", data=MANUAL_ELF)
+    page = client.get("/characters/1").text
+    fields = dict(re.findall(r'<input name="([^"]*)"\s+value="([^"]*)"', page))
+    expected = {
+        "charname": "Legolas",
+        "classlevel": "Ranger 1",
+        "race": "Elf",
+        "Dexterityscore": "12",
+        "Dexteritymod": "+1",
+        "Wisdommod": "+0",
+        "Dexterity-save": "+3",
+        "Stealth": "+3",
+        "AnimalHandling": "+2",
+        "ac": "11",
+        "speed": "30",
+        "maxhp": str(load_character(1).hp),
+        "totalhd": "1d10",
+    }
+    assert {name: fields[name] for name in expected} == expected
+    assert "- Common\n- Elvish</textarea>" in page
+    checked = set(re.findall(r'<input name="([^"]*)"\s+type="checkbox"\s+checked', page))
+    assert {"Strength-save-prof", "Dexterity-save-prof", "Stealth-prof"} <= checked
+    assert "Arcana-prof" not in checked
+
+
+def test_names_are_escaped_everywhere(client) -> None:
+    """Test that a name can't add HTML to the sheet or the table."""
+    name = """"><script>alert('1')</script>"""
+    client.post("/characters", data={**MANUAL_ELF, "name": name})
+    assert load_character(1).name == name
+    for path in ("/characters/1", "/characters"):
+        page = client.get(path).text
+        assert "<script>alert" not in page
+        assert "&#34;&gt;&lt;script&gt;alert(&#39;1&#39;)&lt;/script&gt;" in page
+
+
+def test_table_puts_values_under_the_right_headings(client) -> None:
+    """Test every column, with a different score for each ability."""
+    scores = {"Strength": 11, "Dexterity": 12, "Constitution": 13, "Intelligence": 14, "Wisdom": 15, "Charisma": 16}
+    client.post("/characters", data={**MANUAL_ELF, **scores})
+    table = client.get("/characters").text
+    headings = re.findall(r"<th>(.*?)</th>", table)
+    values = re.findall(r"<td>(.*?)</td>", table)
+    row = dict(zip(headings, values, strict=False))
+    assert row == {
+        "ID": "1",
+        "Name": "Legolas",
+        "Race": "Elf",
+        "Class": "Ranger",
+        "Str": "11",
+        "Dex": "14",  # 12 + 2 for an Elf
+        "Con": "13",
+        "Int": "15",  # 14 + 1 for an Elf
+        "Wis": "15",
+        "Cha": "16",
+    }
+    assert 'action="/characters/1"' in table
+
+
+@pytest.mark.parametrize(
+    ("check_type", "check", "modifier"),
+    [("skill", "Stealth", 3), ("save", "Dexterity", 3), ("stat", "Dexterity", 1), ("death", "", 0)],
+)
+def test_roll_check(client, monkeypatch, check_type, check, modifier) -> None:
+    """Test each type of check with a roll of 10."""
+    monkeypatch.setattr("dnd.character.roll_dice", lambda *_: [10])
+    client.post("/characters", data=MANUAL_ELF)
+    response = client.post("/characters/1/roll", data={"check_type": check_type, "check": check})
+    assert response.json == {"result": 10 + modifier}
+
+
+@pytest.mark.parametrize(
+    "data", [{}, {"check_type": "luck"}, {"check_type": "skill", "check": "Juggling"}, {"check_type": "stat"}]
+)
+def test_roll_check_rejects_bad_input(client, data) -> None:
+    """Test missing and unknown checks."""
+    client.post("/characters", data=MANUAL_ELF)
+    assert client.post("/characters/1/roll", data=data).status_code == 400
+
+
+@pytest.mark.parametrize("char_id", ["9", "0", "abc", "-1", "9223372036854775807", "9223372036854775808"])
+def test_missing_character_is_not_found(client, char_id) -> None:
+    """Test IDs that were never saved, including one too large for SQLite."""
+    assert client.get(f"/characters/{char_id}").status_code == 404
+    assert client.post(f"/characters/{char_id}/roll", data={"check_type": "death"}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("path", "label"),
+    [
+        ("/roll", "Roll Dice"),
+        ("/characters", "Get All Characters"),
+        ("/characters/new", "Character Sheet"),
+        ("/characters/1", "Character Sheet"),
+        ("/missing", None),
+    ],
+)
+def test_navigation_marks_the_current_page(client, path, label) -> None:
+    """Test which link is highlighted."""
+    client.post("/characters", data=MANUAL_ELF)
+    active = re.findall(r'<a href="[^"]*"\s+class="active">(.*?)</a>', client.get(path).text)
+    assert active == ([label] if label else [])

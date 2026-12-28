@@ -1,5 +1,5 @@
 {% extends "split_page.html" %}
-{% from "macros.html" import titled_list %}
+{% from "macros.html" import modifier_list, titled_list %}
 {% block title %}Race Info{% endblock title %}
 {% block left %}
   <form>
@@ -22,10 +22,7 @@
 {% block right %}
   {% if race %}
     <h2>{{ race.name }}</h2>
-    <p><b>Stats:</b></p>
-    {% for ability, bonus in race.ability_bonuses|dictsort %}
-      <p>- {{ ability }}: {{ "%+d"|format(bonus) }}</p>
-    {% endfor %}
+    {{ modifier_list("Stats", race.ability_bonuses) }}
     {{ titled_list("Traits", race.traits) }}
     {{ titled_list("Languages", race.languages) }}
     <p><b>Speed</b>: {{ race.speed }}</p>

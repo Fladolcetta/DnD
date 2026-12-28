@@ -40,21 +40,10 @@ ignore = [
 files = ["dnd"]
 strict = true
 
-# Modules the rewrite replaces; remove each entry with its module
-[[tool.mypy.overrides]]
-module = [
-    "dnd.page_loader",
-    "dnd.sheet_generator",
-    "dnd.text_printer",
-]
-ignore_errors = true
-
 [tool.djlint]
 profile = "jinja"
 indent = 2
 max_line_length = 120
-# Off until the template rewrite: nested buttons, url_for and brace spacing
-ignore = "H054,J004,J018,T001"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

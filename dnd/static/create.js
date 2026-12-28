@@ -1,16 +1,11 @@
-function hide_stats() {
-  document.getElementById("stats").style.display = "none";
+const createType = document.getElementById("create_type");
+const stats = document.getElementById("stats");
+
+function updateStats() {
+  // Disabled fields aren't checked or sent
+  stats.hidden = stats.disabled = createType.value === "roll";
 }
 
-function show_stats() {
-  document.getElementById("stats").style.display = "block";
-}
-
-function check_type_selection(select) {
-  let check_type = select.value;
-  if (check_type === "roll") {
-    hide_stats();
-  } else {
-    show_stats();
-  }
-}
+createType.addEventListener("change", updateStats);
+// The browser can restore an earlier choice when going back to this page
+window.addEventListener("pageshow", updateStats);
