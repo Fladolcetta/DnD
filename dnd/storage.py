@@ -1,0 +1,79 @@
+"""Store characters in SQLite."""
+
+import os
+import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import replace
+from pathlib import Path
+
+from dnd.character import Character
+from dnd.rules import Ability
+
+SCHEMA = (Path(__file__).parent / "schema.sql").read_text()
+DEFAULT_DATABASE = Path(__file__).parent.parent / "instance" / "dnd.sqlite3"
+
+INSERT_CHARACTER = """
+    INSERT INTO characters (
+        name, race, dnd_class, level, hp,
+        strength, dexterity, constitution, intelligence, wisdom, charisma
+    )
+    VALUES (
+        :name, :race, :dnd_class, :level, :hp,
+        :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma
+    )
+    RETURNING id
+"""
+
+
+def save_character(character: Character) -> Character:
+    """Store a new character and return it with its id."""
+    values = {
+        "name": character.name,
+        "race": character.race,
+        "dnd_class": character.dnd_class,
+        "level": character.level,
+        "hp": character.hp,
+        **{ability.lower(): score for ability, score in character.base_abilities.items()},
+    }
+    with _connect() as connection:
+        row = connection.execute(INSERT_CHARACTER, values).fetchone()
+    return replace(character, char_id=row["id"])
+
+
+def load_character(char_id: int) -> Character | None:
+    """Return a stored character, or None when the id is unknown."""
+    with _connect() as connection:
+        row = connection.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
+    return _character_from_row(row) if row else None
+
+
+def list_characters() -> list[Character]:
+    """Return every stored character, oldest first."""
+    with _connect() as connection:
+        rows = connection.execute("SELECT * FROM characters ORDER BY id").fetchall()
+    return [_character_from_row(row) for row in rows]
+
+
+def _character_from_row(row: sqlite3.Row) -> Character:
+    return Character(
+        char_id=row["id"],
+        name=row["name"],
+        race=row["race"],
+        dnd_class=row["dnd_class"],
+        level=row["level"],
+        hp=row["hp"],
+        base_abilities={ability: row[ability.lower()] for ability in Ability},
+    )
+
+
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
+    """Open the database, creating it if needed, and commit unless there is an error."""
+    database = Path(os.environ.get("DND_DATABASE", DEFAULT_DATABASE))
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(database)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.executescript(SCHEMA)
+        with connection:
+            yield connection

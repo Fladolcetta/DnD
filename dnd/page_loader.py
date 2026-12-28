@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from flask import render_template
+from flask import abort, render_template
 
 from dnd.character import Character
-from dnd.db import DB
-from dnd.rules import CLASSES, RACES
+from dnd.rules import CLASSES, RACES, Ability
 from dnd.sheet_generator import SheetGenerator
+from dnd.storage import list_characters, load_character, save_character
 from dnd.text_printer import TextPrinter
 
 
@@ -125,9 +125,7 @@ class PageLoader:
 
     def load_table(self) -> str:
         """Load the table page."""
-        db = DB()
-        char_list = db.load_character_list()
-        left_content = render_template("character_table.html", char_list=char_list)
+        left_content = render_template("character_table.html", char_list=list_characters())
         content = render_template("left_only_body.html", left_content=left_content)
         other_styles = self.build_styles_string(["container", "table"])
         other_scripts = ""
@@ -169,22 +167,8 @@ class PageLoader:
                 race = str(args.get("race"))
                 create_type = str(args.get("create_type"))
                 character_class = str(args.get("character_class"))
-                new_char = Character()
-                if create_type == "roll":
-                    stats = None
-                else:
-                    stats = {
-                        "Constitution": int(args.get("Constitution")),
-                        "Dexterity": int(args.get("Dexterity")),
-                        "Strength": int(args.get("Strength")),
-                        "Wisdom": int(args.get("Wisdom")),
-                        "Intelligence": int(args.get("Intelligence")),
-                        "Charisma": int(args.get("Charisma")),
-                    }
-                new_char.new_character(name, race, character_class, stats)
-                new_char.store_character_in_db()
-
-                return self.display_char(new_char)
+                stats = None if create_type == "roll" else {ability: int(args.get(ability)) for ability in Ability}
+                return self.display_char(save_character(Character.create(name, race, character_class, stats)))
         except TypeError:
             pass
         return self.load_left_only_page(
@@ -195,8 +179,9 @@ class PageLoader:
 
     def load_old_character(self, char_id: int) -> Character:
         """Load the sheet page."""
-        char = Character()
-        char.load_character_from_db(char_id)
+        char = load_character(char_id)
+        if char is None:
+            abort(404)
         return char
 
     def load_old_character_sheet(self, args: dict) -> str:

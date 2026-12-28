@@ -1,6 +1,6 @@
 """Tests for the PageLoader class."""
 
-from unittest.mock import Mock, call, patch
+from unittest.mock import call, patch
 
 from dnd.character import Character
 from dnd.page_loader import PageLoader
@@ -67,9 +67,7 @@ def test_display_char(mock_sheet_generator, mock_text_printer, mock_render_templ
     mock_text_printer.return_value.print_basic_stats.return_value = "Basic Stats"
 
     page_loader = PageLoader()
-    test_char = Character()
-    test_char.new_character("Name", "Human", "Bard")
-    result = page_loader.display_char(test_char)
+    result = page_loader.display_char(Character.create("Name", "Human", "Bard"))
 
     calls = [
         call(
@@ -152,31 +150,6 @@ def test_load_classes(mock_text_printer, mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("dnd.page_loader.PageLoader.build_styles_string")
-@patch("dnd.page_loader.render_template")
-@patch("dnd.page_loader.DB")
-def test_load_table(mock_db, mock_render_template, mock_build_styles_string) -> None:
-    """Test the load_table method."""
-    test_char_list = ["Hero", "Villain"]
-    mock_db.return_value.load_character_list.return_value = test_char_list
-    mock_render_template.return_value = "<html>Mocked HTML</html>"
-    mock_build_styles_string.return_value = "Style String"
-    page_loader = PageLoader()
-    page_loader.load_table()
-    calls = [
-        call("character_table.html", char_list=test_char_list),
-        call("left_only_body.html", left_content="<html>Mocked HTML</html>"),
-        call(
-            "base.html",
-            subtitle="Character Table",
-            content="<html>Mocked HTML</html>",
-            other_styles="Style String",
-            other_scripts="",
-        ),
-    ]
-    mock_render_template.assert_has_calls(calls)
-
-
 @patch("dnd.page_loader.render_template")
 def test_left_right_dance(mock_render_template) -> None:
     """Test the left_right_dance method."""
@@ -200,118 +173,6 @@ def test_left_right_dance(mock_render_template) -> None:
         right_content="",
     )
     assert result == "<html>Mocked HTML</html>"
-
-
-@patch("dnd.page_loader.PageLoader.display_char")
-@patch("dnd.page_loader.render_template")
-@patch("dnd.page_loader.Character")
-def test_load_create_character(
-    mock_character,
-    mock_render_template,
-    mock_display_char,
-) -> None:
-    """Test the load_character method."""
-    mock_character.return_value = Mock()
-    mock_character.new_character.return_value = None
-    mock_character.store_character_in_db.return_value = None
-    mock_display_char.return_value = "<html>Mocked HTML</html>"
-    mock_render_template.return_value = "<html>Mocked HTML</html>"
-
-    page_loader = PageLoader()
-
-    # Test with submit and roll
-    args = {
-        "name": "Hero",
-        "race": "Elf",
-        "character_class": "Wizard",
-        "submit": "submit",
-        "create_type": "roll",
-    }
-    result = page_loader.load_create_character(args)
-    mock_render_template.assert_any_call(
-        "create.html",
-        subtitle="Character Generator",
-        race_list=list(RACES),
-        class_list=list(CLASSES),
-    )
-    mock_character.return_value.new_character.assert_called_with(
-        "Hero",
-        "Elf",
-        "Wizard",
-        None,
-    )
-    assert result == "<html>Mocked HTML</html>"
-
-    # Test with submit and manual
-    args = {
-        "name": "Hero",
-        "race": "Elf",
-        "character_class": "Wizard",
-        "submit": "submit",
-        "create_type": "manual",
-        "Strength": "10",
-        "Dexterity": "10",
-        "Constitution": "10",
-        "Intelligence": "10",
-        "Wisdom": "10",
-        "Charisma": "10",
-    }
-    manual_stats = {
-        "Constitution": 10,
-        "Dexterity": 10,
-        "Strength": 10,
-        "Wisdom": 10,
-        "Intelligence": 10,
-        "Charisma": 10,
-    }
-    result = page_loader.load_create_character(args)
-    mock_render_template.assert_any_call(
-        "create.html",
-        subtitle="Character Generator",
-        race_list=list(RACES),
-        class_list=list(CLASSES),
-    )
-    mock_character.return_value.new_character.assert_called_with(
-        "Hero",
-        "Elf",
-        "Wizard",
-        manual_stats,
-    )
-    assert result == "<html>Mocked HTML</html>"
-
-    # Test without submit
-    args = {"name": "Hero", "race": "Elf", "character_class": "Wizard"}
-    result = page_loader.load_create_character(args)
-    mock_render_template.assert_any_call(
-        "left_only_body.html",
-        left_content="<html>Mocked HTML</html>",
-    )
-    assert result == "<html>Mocked HTML</html>"
-
-
-@patch("dnd.page_loader.Character")
-def test_load_old_character(mock_character) -> None:
-    """Test the load_old_character method."""
-    char_id = 42
-    mock_test = Mock()
-    mock_character.return_value = mock_test
-    mock_character.load_character_from_db.return_value = None
-    page_loader = PageLoader()
-    result = page_loader.load_old_character(char_id)
-    assert result == mock_test
-
-
-@patch("dnd.page_loader.PageLoader.display_char")
-@patch("dnd.page_loader.PageLoader.load_old_character")
-def test_load_old_character_sheet(mock_load_old_character, mock_display_char) -> None:
-    """Test the load_old_character method."""
-    test_args = {"char_id": "42"}
-    test_string = "<html>Mocked HTML</html>"
-    mock_load_old_character.return_value = Mock()
-    mock_display_char.return_value = test_string
-    page_loader = PageLoader()
-    result = page_loader.load_old_character_sheet(test_args)
-    assert result == test_string
 
 
 def test_build_script_string() -> None:

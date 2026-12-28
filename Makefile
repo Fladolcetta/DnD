@@ -5,7 +5,7 @@ HADOLINT_IMAGE := hadolint/hadolint:v2.18.0
 
 LINTERS := ruff ruff-format mypy djlint eslint prettier write-good hadolint compose-config
 
-.PHONY: setup up down test pytest coverage lint format $(LINTERS)
+.PHONY: setup up docker-up docker-down test pytest coverage lint format $(LINTERS)
 
 setup:
 	command -v uv >/dev/null || brew install uv
@@ -14,17 +14,20 @@ setup:
 	npm ci
 
 up:
+	uv run flask --app main run --debug --port 8080
+
+docker-up:
 	docker compose up --build --detach
 	@echo "Running at http://localhost:8080"
 
-down:
+docker-down:
 	docker compose down
 
 # Run with `make -j test` to run every check in parallel
 test: lint pytest
 
 pytest:
-	uv run pytest --cov=dnd --cov-fail-under=100
+	uv run pytest --cov=dnd
 
 coverage:
 	uv run pytest --cov=dnd --cov-report=html

@@ -1,193 +1,185 @@
-"""A module to represent a character in Dungeons and Dragons."""
+"""Characters: the facts to store, and everything calculated from them."""
 
-from __future__ import annotations
+import random
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Self
 
-from dnd.db import DB
-from dnd.dice import Dice
-from dnd.rules import CLASSES, RACES, SKILL_ABILITIES
+from dnd.dice import SYSTEM_RANDOM, roll_ability_score, roll_dice
+from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
+
+MIN_BASE_ABILITY = 1
+MAX_BASE_ABILITY = 20
+MIN_HP = 1
+
+# Rolls left over after the class's best and worst abilities go to these, highest first
+LEFTOVER_ROLL_ORDER = (
+    Ability.CONSTITUTION,
+    Ability.DEXTERITY,
+    Ability.STRENGTH,
+    Ability.WISDOM,
+    Ability.INTELLIGENCE,
+    Ability.CHARISMA,
+)
 
 
+def ability_modifier(score: int) -> int:
+    """Return the modifier for an ability score."""
+    return (score - 10) // 2
+
+
+@dataclass(frozen=True, kw_only=True)
 class Character:
-    """A class to represent a character in Dungeons and Dragons."""
+    """A character. The fields are stored; the properties are calculated."""
 
-    def __init__(self) -> None:
-        """Initialize the character."""
-        self.name = "Unnamed"
-        self.race = "Human"
-        self.dnd_class = "Fighter"
-        self.level = 1
-        self.ac = 10
-        self.initiative = 0
-        self.hp = 0
-        self.passive_perception = 10
-        self.speed = 0
-        self.proficiency_bonus = 2
-        self.hit_die = "0d0"
-        self.skill_proficiencies = {}
-        self.save_proficiencies = {}
-        self.saving_throws = {}
-        self.all_skills = {}
-        self.traits = []
-        self.languages = []
-        self.stats = {
-            "Constitution": 0,
-            "Dexterity": 0,
-            "Strength": 0,
-            "Wisdom": 0,
-            "Intelligence": 0,
-            "Charisma": 0,
+    name: str
+    race: str
+    dnd_class: str
+    base_abilities: Mapping[Ability, int]
+    hp: int
+    level: int = 1
+    char_id: int | None = None
+
+    @classmethod
+    def create(
+        cls,
+        name: str,
+        race: str,
+        dnd_class: str,
+        base_abilities: Mapping[Ability, int] | None = None,
+        rng: random.Random = SYSTEM_RANDOM,
+    ) -> Self:
+        """Create a level 1 character, rolling HP and any abilities not given."""
+        _require_known("race", race, RACES)
+        _require_known("class", dnd_class, CLASSES)
+        if base_abilities is None:
+            base_abilities = _roll_base_abilities(dnd_class, rng)
+        _validate_base_abilities(base_abilities)
+
+        constitution = base_abilities[Ability.CONSTITUTION] + RACES[race].ability_bonuses.get(Ability.CONSTITUTION, 0)
+        rolled_hp = sum(roll_dice(1, CLASSES[dnd_class].hit_die, rng)) + ability_modifier(constitution)
+        return cls(
+            name=name,
+            race=race,
+            dnd_class=dnd_class,
+            base_abilities=base_abilities,
+            hp=max(MIN_HP, rolled_hp),
+        )
+
+    @property
+    def stats(self) -> dict[Ability, int]:
+        """Ability scores including the racial bonus."""
+        bonuses = RACES[self.race].ability_bonuses
+        return {ability: self.base_abilities[ability] + bonuses.get(ability, 0) for ability in Ability}
+
+    @property
+    def proficiency_bonus(self) -> int:
+        """Bonus for proficient skills and saving throws."""
+        return 2
+
+    @property
+    def speed(self) -> int:
+        """Walking speed in feet."""
+        return RACES[self.race].speed
+
+    @property
+    def languages(self) -> list[str]:
+        """Languages known."""
+        return list(RACES[self.race].languages)
+
+    @property
+    def traits(self) -> list[str]:
+        """Racial traits."""
+        return list(RACES[self.race].traits)
+
+    @property
+    def hit_die(self) -> str:
+        """Hit dice, such as 1d8."""
+        return f"{self.level}d{CLASSES[self.dnd_class].hit_die}"
+
+    @property
+    def skill_proficiencies(self) -> list[Skill]:
+        """Skills that get the proficiency bonus."""
+        return list(CLASSES[self.dnd_class].skills)
+
+    @property
+    def save_proficiencies(self) -> list[Ability]:
+        """Saving throws that get the proficiency bonus."""
+        return list(CLASSES[self.dnd_class].saving_throws)
+
+    @property
+    def all_skills(self) -> dict[Skill, int]:
+        """Modifier for every skill."""
+        return {
+            skill: self.find_modifier_stat(ability) + self._proficiency(skill in self.skill_proficiencies)
+            for skill, ability in SKILL_ABILITIES.items()
         }
-        self.char_id = None
 
-    def new_character(self, name: str, race: str, dnd_class: str, stats: dict[str, int] | None = None) -> None:
-        """Create a new character."""
-        # Roll stats and update values
-        self.name = name
-        self.race = race
-        self.dnd_class = dnd_class
+    @property
+    def saving_throws(self) -> dict[Ability, int]:
+        """Modifier for every saving throw."""
+        return {
+            ability: self.find_modifier_stat(ability) + self._proficiency(ability in self.save_proficiencies)
+            for ability in Ability
+        }
 
-        min_stat = 1
-        max_stat = 20
+    @property
+    def ac(self) -> int:
+        """Armor class without armor."""
+        return 10 + self.find_modifier_stat(Ability.DEXTERITY)
 
-        if stats is None:
-            character_class = CLASSES[self.dnd_class]
-            self.roll_stats(list(character_class.primary_abilities), [character_class.worst_ability])
-        else:
-            # Validate stats
-            required_stats = ["Constitution", "Dexterity", "Strength", "Wisdom", "Intelligence", "Charisma"]
-            for stat in required_stats:
-                if stat not in stats:
-                    error_message = f"Missing required stat: {stat}"
-                    raise ValueError(error_message)
-                if not isinstance(stats[stat], int):
-                    error_message = f"Stat value for {stat} must be an integer"
-                    raise TypeError(error_message)
-                if stats[stat] < min_stat or stats[stat] > max_stat:  # D&D stats typically range from 1-20
-                    error_message = f"Stat value for {stat} must be between {min_stat} and {max_stat}"
-                    raise ValueError(error_message)
-            self.stats = stats
-        self.update_race_details()
-        self.update_skills()
-        self.update_class_details()
-        self.update_ac()
-        self.update_initiative()
-        self.update_hp()
-        self.update_passive_perception()
+    @property
+    def initiative(self) -> int:
+        """Initiative modifier."""
+        return self.find_modifier_stat(Ability.DEXTERITY)
 
-    def store_character_in_db(self) -> None:
-        """Create the character in the database."""
-        db = DB()
-        self.char_id = db.insert_character(
-            self.name,
-            self.race,
-            self.dnd_class,
-            self.stats,
-        )
+    @property
+    def passive_perception(self) -> int:
+        """Passive perception score."""
+        return 10 + self.all_skills[Skill.PERCEPTION]
 
-    def find_modifier_stat(self, stat: str) -> int:
-        """Find the modifier for a given stat."""
-        return Character.find_modifier_value(self.stats[stat])
+    def find_modifier_stat(self, ability: Ability) -> int:
+        """Return the modifier for one of the character's abilities."""
+        return ability_modifier(self.stats[ability])
 
-    @staticmethod
-    def find_modifier_value(value: int) -> int:
-        """Find the modifier for a given value."""
-        return (value - 10) // 2
-
-    def update_race_details(self) -> None:
-        """Update the character based on the race."""
-        race = RACES[self.race]
-        self.speed = race.speed
-        self.languages = list(race.languages)
-        self.traits = list(race.traits)
-        for stat, bonus in race.ability_bonuses.items():
-            self.stats[stat] += bonus
-        self.stats = dict(sorted(self.stats.items()))
-
-    def update_class_details(self) -> None:
-        """Update the character based on the class."""
-        character_class = CLASSES[self.dnd_class]
-        self.hit_die = str(self.level) + "d" + str(character_class.hit_die)
-        self.skill_proficiencies = list(character_class.skills)
-        for skill in self.all_skills:
-            if skill in self.skill_proficiencies:
-                self.all_skills[skill] = self.all_skills[skill] + self.proficiency_bonus
-
-        self.save_proficiencies = list(character_class.saving_throws)
-        for stat, value in self.stats.items():
-            modifier = Character.find_modifier_value(value)
-            if stat in self.save_proficiencies:
-                modifier = modifier + self.proficiency_bonus
-            self.saving_throws[stat] = modifier
-
-    def update_skills(self) -> None:
-        """Update the skills based on the stats."""
-        self.all_skills = {skill: self.find_modifier_stat(ability) for skill, ability in SKILL_ABILITIES.items()}
-
-    def update_ac(self) -> None:
-        """Update the AC based on the stats."""
-        self.ac = 10 + self.find_modifier_stat("Dexterity")
-
-    def update_initiative(self) -> None:
-        """Update the initiative based on the stats."""
-        self.initiative = self.find_modifier_stat("Dexterity")
-
-    def update_hp(self) -> None:
-        """Update the HP based on the stats."""
-        hit_die_array = self.hit_die.split("d")
-        hit_die_count = int(hit_die_array[0])
-        hit_die_sides = int(hit_die_array[1])
-        die = Dice(
-            hit_die_count,
-            hit_die_sides,
-            self.find_modifier_stat("Constitution"),
-        )
-        die.roll()
-        self.hp = die.total
-
-    def update_passive_perception(self) -> None:
-        """Update the passive perception based on the stats."""
-        base_perception = 10
-        wisdom_modifier = self.find_modifier_stat("Wisdom")
-        perception_proficiency = 0
-        if "Perception" in self.skill_proficiencies:
-            perception_proficiency = self.proficiency_bonus
-        self.passive_perception = base_perception + wisdom_modifier + perception_proficiency
-
-    def roll_stats(self, primary_stat: list, worst_stat: list) -> None:
-        """Roll the stats for the character."""
-        die = Dice(4, 6, 0)
-        stat_array = die.roll_stats()
-        stat_array.sort(reverse=True)
-        for stat in primary_stat:
-            self.stats[stat] = stat_array.pop(0)
-        for stat in worst_stat:
-            self.stats[stat] = stat_array.pop()
-        for key, value in self.stats.items():
-            if value == 0:
-                self.stats[key] = stat_array.pop(0)
-
-    def load_character_from_db(self, char_id: int) -> None:
-        """Load the character from the database."""
-        db = DB()
-        char_dict = db.load_character(char_id)
-        name = char_dict["name"]
-        dnd_class = char_dict["dnd_class"]
-        race = char_dict["race"]
-        stats = char_dict["stats"]
-        self.new_character(name, race, dnd_class, stats)
-        self.char_id = char_id
-
-    def roll_check(self, check_type: str, check: str = "") -> int:
-        """Roll a check based on type."""
+    def roll_check(self, check_type: str, check: str = "", rng: random.Random = SYSTEM_RANDOM) -> int:
+        """Roll a d20 and add the modifier for a stat, skill or save. A death save has none."""
         modifier = 0
         if check_type == "stat":
-            modifier = self.find_modifier_stat(check)
+            modifier = self.find_modifier_stat(Ability(check))
         elif check_type == "skill":
-            modifier = self.all_skills[check]
+            modifier = self.all_skills[Skill(check)]
         elif check_type == "save":
-            modifier = self.saving_throws[check]
-        elif check_type == "death":
-            modifier = 0
-        die = Dice(1, 20, 0)
-        die.roll()
-        return die.total + modifier
+            modifier = self.saving_throws[Ability(check)]
+        return sum(roll_dice(1, 20, rng)) + modifier
+
+    def _proficiency(self, is_proficient: bool) -> int:  # noqa: FBT001
+        return self.proficiency_bonus if is_proficient else 0
+
+
+def _require_known(label: str, value: str, known: Mapping[str, object]) -> None:
+    if value not in known:
+        message = f"Unknown {label}: {value}"
+        raise ValueError(message)
+
+
+def _validate_base_abilities(base_abilities: Mapping[Ability, int]) -> None:
+    for ability in Ability:
+        if ability not in base_abilities:
+            message = f"Missing required stat: {ability}"
+            raise ValueError(message)
+        if not MIN_BASE_ABILITY <= base_abilities[ability] <= MAX_BASE_ABILITY:
+            message = f"Stat value for {ability} must be between {MIN_BASE_ABILITY} and {MAX_BASE_ABILITY}"
+            raise ValueError(message)
+
+
+def _roll_base_abilities(dnd_class: str, rng: random.Random) -> dict[Ability, int]:
+    """Give the best rolls to the class's primary abilities and the worst to its weakest."""
+    rolls = sorted((roll_ability_score(rng) for _ in Ability), reverse=True)
+    character_class = CLASSES[dnd_class]
+    base_abilities = {ability: rolls.pop(0) for ability in character_class.primary_abilities}
+    base_abilities[character_class.worst_ability] = rolls.pop()
+    for ability in LEFTOVER_ROLL_ORDER:
+        if ability not in base_abilities:
+            base_abilities[ability] = rolls.pop(0)
+    return base_abilities

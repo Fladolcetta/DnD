@@ -14,11 +14,18 @@
   </tr>
   {% for char in char_list %}
   <tr>
-    {% for field in char %}
-    <td>{{ field }}</td>
-    {% endfor %}
+    <td>{{ char.char_id }}</td>
+    <td>{{ char.name }}</td>
+    <td>{{ char.race }}</td>
+    <td>{{ char.dnd_class }}</td>
+    <td>{{ char.stats.Dexterity }}</td>
+    <td>{{ char.stats.Strength }}</td>
+    <td>{{ char.stats.Constitution }}</td>
+    <td>{{ char.stats.Intelligence }}</td>
+    <td>{{ char.stats.Wisdom }}</td>
+    <td>{{ char.stats.Charisma }}</td>
     <td>
-      <a href="/load_character?char_id={{ char[0] }}">
+      <a href="/load_character?char_id={{ char.char_id }}">
         <button type="button">Load</button>
       </a>
     </td>
