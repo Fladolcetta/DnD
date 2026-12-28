@@ -1,6 +1,7 @@
 """Tests for creating characters and the values calculated from them."""
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -221,3 +222,44 @@ def test_every_race_and_class_can_be_created() -> None:
             character = Character.create("Hero", race, dnd_class)
             assert len(character.all_skills) == 18
             assert len(character.saving_throws) == 6
+
+
+@pytest.mark.parametrize(
+    ("level", "bonus"), [(1, 2), (4, 2), (5, 3), (8, 3), (9, 4), (12, 4), (13, 5), (16, 5), (17, 6), (20, 6)]
+)
+def test_proficiency_bonus_grows_with_level(level, bonus) -> None:
+    """Test both ends of every step."""
+    assert replace(Character.create("Hero", "Elf", "Wizard"), level=level).proficiency_bonus == bonus
+
+
+def test_level_up_adds_average_hp_and_a_hit_die() -> None:
+    """Test a Dwarf Fighter, who gains 6 for the d10 and 1 for Constitution."""
+    character = Character.create("Hero", "Dwarf", "Fighter", ALL_TENS)
+    leveled = character.level_up()
+    assert leveled == replace(character, level=2, hp=18)
+    assert leveled.hit_die == "2d10"
+
+
+def test_level_up_always_adds_hp() -> None:
+    """Test the lowest Constitution with the smallest hit die."""
+    assert Character.create("Frail", "Elf", "Wizard", {**ALL_TENS, Ability.CONSTITUTION: 1}).level_up().hp == 2
+
+
+@pytest.mark.parametrize(
+    ("sheet", "leveled_sheet"),
+    [
+        ({"current_hp": "3", "hit_dice": "0", "gp": "5"}, {"current_hp": "10", "hit_dice": "1", "gp": "5"}),
+        ({"current_hp": "", "hit_dice": ""}, {"current_hp": "", "hit_dice": ""}),
+    ],
+)
+def test_level_up_raises_saved_hp_and_hit_dice(sheet, leveled_sheet) -> None:
+    """Test a hurt character, and fields the player cleared."""
+    character = replace(Character.create("Hero", "Dwarf", "Fighter", ALL_TENS), sheet=sheet)
+    assert character.level_up().sheet == leveled_sheet
+    assert character.sheet == sheet
+
+
+def test_level_up_stops_at_the_highest_level() -> None:
+    """Test level 20."""
+    with pytest.raises(ValueError, match="Level 20 is the highest level"):
+        replace(Character.create("Hero", "Elf", "Wizard"), level=20).level_up()

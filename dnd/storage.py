@@ -63,6 +63,21 @@ def update_sheet(char_id: int, name: str, sheet: Mapping[str, str]) -> None:
         connection.execute("UPDATE characters SET name = ?, sheet = ? WHERE id = ?", (name, json.dumps(sheet), char_id))
 
 
+def update_level(character: Character) -> None:
+    """Store a character that gained a level, unless another request already did."""
+    values = {
+        "id": character.char_id,
+        "level": character.level,
+        "hp": character.hp,
+        "sheet": json.dumps(character.sheet),
+    }
+    with _connect() as connection:
+        connection.execute(
+            "UPDATE characters SET level = :level, hp = :hp, sheet = :sheet WHERE id = :id AND level = :level - 1",
+            values,
+        )
+
+
 def delete_character(char_id: int) -> None:
     """Delete a character for good."""
     with _connect() as connection:

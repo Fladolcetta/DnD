@@ -295,7 +295,7 @@ def test_sheet_values(client) -> None:
 def test_sheet_offers_every_field_that_is_saved(client) -> None:
     """Test that the page and the parser agree on the fields."""
     client.post("/characters", data=MANUAL_ELF)
-    fields = FieldParser(client.get("/characters/1").text).fields
+    fields = FieldParser(client.get("/characters/1").text.split("</form>")[0]).fields
     assert set(fields) == {"name", *NUMBER_FIELDS, *CHECKBOX_FIELDS, *TEXT_FIELDS}
 
 
@@ -434,6 +434,7 @@ def test_missing_character_is_not_found(client, char_id) -> None:
     assert client.post(f"/characters/{char_id}/roll", data={"check_type": "death"}).status_code == 404
     assert client.post(f"/characters/{char_id}", data={"name": "Nobody"}).status_code == 404
     assert client.post(f"/characters/{char_id}/delete").status_code == 404
+    assert client.post(f"/characters/{char_id}/level-up", data={"level": "1"}).status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -474,3 +475,26 @@ def test_this_site_can_send_forms(client, site) -> None:
 def test_other_sites_can_link_here(client) -> None:
     """Test that reading a page is still allowed."""
     assert client.get("/roll", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200
+
+
+def test_level_up(client) -> None:
+    """Test one level, sent twice by a double click."""
+    client.post("/characters", data=MANUAL_ELF)
+    assert "Level 2 adds 6 HP and a hit die." in client.get("/characters/1").text
+    for _ in range(2):
+        response = client.post("/characters/1/level-up", data={"level": "1"})
+        assert (response.status_code, response.location) == (303, "/characters/1")
+    character = load_character(1)
+    assert (character.level, character.hp) == (2, 16)
+
+
+def test_highest_level_has_no_level_up(client) -> None:
+    """Test level 20."""
+    client.post("/characters", data=MANUAL_ELF)
+    for level in range(1, 20):
+        client.post("/characters/1/level-up", data={"level": level})
+    assert load_character(1).level == 20
+    assert "Level Up" not in client.get("/characters/1").text
+    page = client.post("/characters/1/level-up", data={"level": "20"})
+    assert page.status_code == 400
+    assert "Level 20 is the highest level." in page.text

@@ -10,7 +10,7 @@ import pytest
 
 from dnd.character import Character
 from dnd.rules import CLASSES, RACES, Ability
-from dnd.storage import MIGRATIONS, delete_character, list_characters, load_character, save_character
+from dnd.storage import MIGRATIONS, delete_character, list_characters, load_character, save_character, update_level
 
 
 @pytest.mark.parametrize("race", RACES)
@@ -109,3 +109,12 @@ def test_deleted_ids_are_not_used_again(old_database) -> None:
     assert old_database.is_file()
     delete_character(1)
     assert save_character(Character.create("New", "Elf", "Wizard")).char_id == 2
+
+
+def test_two_requests_can_not_add_the_same_level_twice() -> None:
+    """Test two level ups that both read the character at level 1."""
+    character = save_character(Character.create("Hero", "Elf", "Wizard"))
+    leveled = character.level_up()
+    update_level(leveled)
+    update_level(replace(leveled, hp=99))
+    assert load_character(character.char_id) == leveled

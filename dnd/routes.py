@@ -3,11 +3,11 @@
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
-from dnd.character import MAX_BASE_ABILITY, MIN_BASE_ABILITY, Character, parse_name
+from dnd.character import MAX_BASE_ABILITY, MAX_LEVEL, MIN_BASE_ABILITY, Character, parse_name
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
 from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
 from dnd.sheet import COINS, MAX_NUMBER, parse_sheet
-from dnd.storage import delete_character, list_characters, load_character, save_character, update_sheet
+from dnd.storage import delete_character, list_characters, load_character, save_character, update_level, update_sheet
 
 pages = Blueprint("pages", __name__)
 
@@ -112,6 +112,7 @@ def show_character(char_id: int) -> str:
         skill_abilities=SKILL_ABILITIES,
         coins=COINS,
         max_number=MAX_NUMBER,
+        max_level=MAX_LEVEL,
     )
 
 
@@ -123,6 +124,19 @@ def update_character(char_id: int) -> BaseResponse:
         update_sheet(char_id, parse_name(request.form.get("name", "")), parse_sheet(request.form))
     except ValueError as error:
         abort(400, str(error))
+    return redirect(url_for("pages.show_character", char_id=char_id), code=303)
+
+
+@pages.post("/characters/<int:char_id>/level-up")
+def level_up_character(char_id: int) -> BaseResponse:
+    """Add a level, then show the sheet again."""
+    character = _find_character(char_id)
+    # The form sends the level it showed, so a double click adds one level
+    if request.form.get("level") == str(character.level):
+        try:
+            update_level(character.level_up())
+        except ValueError as error:
+            abort(400, str(error))
     return redirect(url_for("pages.show_character", char_id=char_id), code=303)
 
 
