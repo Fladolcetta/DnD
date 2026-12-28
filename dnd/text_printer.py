@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dnd.character import Character
-from dnd.character_class import CharacterClass
 from dnd.dice import Dice
-from dnd.race import Race
+from dnd.rules import CLASSES, RACES
 
 
 class TextPrinter:
@@ -115,24 +114,24 @@ class TextPrinter:
     def print_race_info(self, race_name: str) -> str:
         """Print the list of races."""
         self.text_to_print = ""
-        current_race = Race(race_name)
+        current_race = RACES[race_name]
         self.subheader(f"{current_race.name}")
-        self.print_dict_with_modifiers(current_race.stats, "Stats")
-        self.print_data(current_race.traits, "Traits")
-        self.print_data(current_race.languages, "Languages")
+        self.print_dict_with_modifiers(dict(current_race.ability_bonuses), "Stats")
+        self.print_data(list(current_race.traits), "Traits")
+        self.print_data(list(current_race.languages), "Languages")
         self.print_single_value(current_race.speed, "Speed")
         return self.split_string(self.text_to_print)
 
     def print_class_info(self, class_name: str) -> str:
         """Print the list of classes."""
         self.text_to_print = ""
-        current_class = CharacterClass(class_name)
+        current_class = CLASSES[class_name]
         self.subheader(f"{current_class.name}")
-        self.print_data(current_class.primary_stat, "Primary Stat")
+        self.print_data(list(current_class.primary_abilities), "Primary Stat")
         self.print_single_value(current_class.hit_die, "Hit Die")
-        self.print_data(current_class.skill_proficiencies, "Skill Proficiencies")
+        self.print_data(list(current_class.skills), "Skill Proficiencies")
         self.print_data(
-            current_class.saving_throws_proficiencies,
+            list(current_class.saving_throws),
             "Saving Throw Proficiencies",
         )
         return self.split_string(self.text_to_print)

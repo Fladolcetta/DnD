@@ -3,8 +3,6 @@
 from unittest.mock import Mock, patch
 
 from dnd.character import Character
-from dnd.character_class import CharacterClass
-from dnd.race import Race
 from dnd.text_printer import TextPrinter
 
 
@@ -151,13 +149,6 @@ def test_print_basic_stats() -> None:
 
 def test_print_race_info() -> None:
     """Test the print_race_info method."""
-    mock_race = Mock(spec=Race)
-    mock_race.name = "Elf"
-    mock_race.stats = {"Dexterity": 2}
-    mock_race.traits = ["Darkvision"]
-    mock_race.languages = ["Common", "Elvish"]
-    mock_race.speed = 30
-
     printer = TextPrinter()
     result = printer.print_race_info("Elf")
 
@@ -167,13 +158,6 @@ def test_print_race_info() -> None:
 
 def test_print_class_info() -> None:
     """Test the print_class_info method."""
-    mock_class = Mock(spec=CharacterClass)
-    mock_class.name = "Wizard"
-    mock_class.primary_stat = {"Intelligence": 4}
-    mock_class.hit_die = 6
-    mock_class.skill_proficiencies = ["Arcana", "History"]
-    mock_class.saving_throws_proficiencies = ["Intelligence", "Wisdom"]
-
     printer = TextPrinter()
     result = printer.print_class_info("Wizard")
 

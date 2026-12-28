@@ -4,6 +4,7 @@ from unittest.mock import Mock, call, patch
 
 from dnd.character import Character
 from dnd.page_loader import PageLoader
+from dnd.rules import CLASSES, RACES
 
 
 def test_page_loader_initialization() -> None:
@@ -116,11 +117,9 @@ def test_load_roll(mock_text_printer, mock_render_template) -> None:
 
 @patch("dnd.page_loader.render_template")
 @patch("dnd.page_loader.TextPrinter")
-@patch("dnd.page_loader.Race")
-def test_load_races(mock_race, mock_text_printer, mock_render_template) -> None:
+def test_load_races(mock_text_printer, mock_render_template) -> None:
     """Test the load_races method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
-    mock_race.get_all_races.return_value = ["Human", "Elf"]
     mock_text_printer.return_value.print_race_info.return_value = "Race Info"
 
     page_loader = PageLoader()
@@ -128,18 +127,16 @@ def test_load_races(mock_race, mock_text_printer, mock_render_template) -> None:
 
     result = page_loader.load_races(args)
 
-    mock_render_template.assert_any_call("race.html", race_list=["Human", "Elf"])
+    mock_render_template.assert_any_call("race.html", race_list=list(RACES))
     mock_text_printer.return_value.print_race_info.assert_called_once_with("Elf")
     assert result == "<html>Mocked HTML</html>"
 
 
 @patch("dnd.page_loader.render_template")
 @patch("dnd.page_loader.TextPrinter")
-@patch("dnd.page_loader.CharacterClass")
-def test_load_classes(mock_character_class, mock_text_printer, mock_render_template) -> None:
+def test_load_classes(mock_text_printer, mock_render_template) -> None:
     """Test the load_classes method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
-    mock_character_class.get_all_classes.return_value = ["Barbarian", "Wizard"]
     mock_text_printer.return_value.print_class_info.return_value = "Class Info"
 
     page_loader = PageLoader()
@@ -149,7 +146,7 @@ def test_load_classes(mock_character_class, mock_text_printer, mock_render_templ
 
     mock_render_template.assert_any_call(
         "class.html",
-        class_list=["Barbarian", "Wizard"],
+        class_list=list(CLASSES),
     )
     mock_text_printer.return_value.print_class_info.assert_called_once_with("Wizard")
     assert result == "<html>Mocked HTML</html>"
@@ -207,13 +204,9 @@ def test_left_right_dance(mock_render_template) -> None:
 
 @patch("dnd.page_loader.PageLoader.display_char")
 @patch("dnd.page_loader.render_template")
-@patch("dnd.page_loader.Race")
-@patch("dnd.page_loader.CharacterClass")
 @patch("dnd.page_loader.Character")
 def test_load_create_character(
     mock_character,
-    mock_character_class,
-    mock_race,
     mock_render_template,
     mock_display_char,
 ) -> None:
@@ -223,8 +216,6 @@ def test_load_create_character(
     mock_character.store_character_in_db.return_value = None
     mock_display_char.return_value = "<html>Mocked HTML</html>"
     mock_render_template.return_value = "<html>Mocked HTML</html>"
-    mock_race.get_all_races.return_value = ["Human", "Elf"]
-    mock_character_class.get_all_classes.return_value = ["Barbarian", "Wizard"]
 
     page_loader = PageLoader()
 
@@ -240,8 +231,8 @@ def test_load_create_character(
     mock_render_template.assert_any_call(
         "create.html",
         subtitle="Character Generator",
-        race_list=["Human", "Elf"],
-        class_list=["Barbarian", "Wizard"],
+        race_list=list(RACES),
+        class_list=list(CLASSES),
     )
     mock_character.return_value.new_character.assert_called_with(
         "Hero",
@@ -277,8 +268,8 @@ def test_load_create_character(
     mock_render_template.assert_any_call(
         "create.html",
         subtitle="Character Generator",
-        race_list=["Human", "Elf"],
-        class_list=["Barbarian", "Wizard"],
+        race_list=list(RACES),
+        class_list=list(CLASSES),
     )
     mock_character.return_value.new_character.assert_called_with(
         "Hero",
