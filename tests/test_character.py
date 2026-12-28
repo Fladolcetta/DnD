@@ -5,7 +5,7 @@ import random
 import pytest
 
 from dnd.character import Character, ability_modifier
-from dnd.rules import CLASSES, RACES, Ability
+from dnd.rules import CLASSES, RACES, Ability, Skill
 
 ALL_TENS = dict.fromkeys(Ability, 10)
 
@@ -27,6 +27,7 @@ def test_elf_wizard_values() -> None:
         dnd_class="Wizard",
         base_abilities=dict.fromkeys(Ability, 13),
         hp=5,
+        skills=(Skill.ARCANA, Skill.HISTORY),
     )
     assert character.stats == {
         "Strength": 13,
@@ -41,7 +42,7 @@ def test_elf_wizard_values() -> None:
     assert character.proficiency_bonus == 2
     assert character.ac == 12
     assert character.initiative == 2
-    assert character.passive_perception == 11  # Not proficient
+    assert character.passive_perception == 13  # Proficient as an Elf
     assert character.speed == 30
     assert character.languages == ["Common", "Elvish"]
     assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
@@ -52,15 +53,15 @@ def test_elf_wizard_values() -> None:
         "Athletics": 1,
         "Deception": 1,
         "History": 4,
-        "Insight": 3,
+        "Insight": 1,
         "Intimidation": 1,
-        "Investigation": 4,
-        "Medicine": 3,
+        "Investigation": 2,
+        "Medicine": 1,
         "Nature": 2,
-        "Perception": 1,
+        "Perception": 3,
         "Performance": 1,
         "Persuasion": 1,
-        "Religion": 4,
+        "Religion": 2,
         "Sleight of Hand": 2,
         "Stealth": 2,
         "Survival": 1,
@@ -90,12 +91,14 @@ def test_half_orc_barbarian_values() -> None:
             Ability.CHARISMA: 9,
         },
         hp=14,
+        skills=(Skill.ATHLETICS, Skill.PERCEPTION),
     )
     assert character.hit_die == "1d12"
     assert character.ac == 11
     assert character.passive_perception == 12
     assert character.all_skills["Athletics"] == 6
-    assert character.all_skills["Nature"] == 1
+    assert character.all_skills["Nature"] == -1  # A Barbarian skill that was not chosen
+    assert character.all_skills["Intimidation"] == 1  # Proficient as a Half-Orc
     assert character.all_skills["Arcana"] == -1
     assert character.saving_throws["Strength"] == 6
     assert character.saving_throws["Constitution"] == 4
@@ -121,19 +124,47 @@ def test_given_abilities_are_stored_without_the_racial_bonus() -> None:
     assert character.stats["Dexterity"] == 12
 
 
-def test_rolled_hp_includes_the_racial_constitution_bonus() -> None:
-    """Test the HP range for a Dwarf, whose Constitution of 12 adds 1 to a d10."""
-    rng = random.Random(1)
-    rolled = {Character.create("Hero", "Dwarf", "Fighter", ALL_TENS, rng).hp for _ in range(500)}
-    assert rolled == set(range(2, 12))
+def test_first_level_hp_is_the_whole_hit_die() -> None:
+    """Test a Dwarf, whose Constitution of 12 adds 1 to a d10."""
+    assert Character.create("Hero", "Dwarf", "Fighter", ALL_TENS).hp == 11
 
 
 def test_hp_is_never_below_one() -> None:
     """Test the lowest Constitution with the smallest hit die."""
-    abilities = {**ALL_TENS, Ability.CONSTITUTION: 1}
-    rng = random.Random(1)
-    rolled = {Character.create("Frail", "Elf", "Wizard", abilities, rng).hp for _ in range(200)}
-    assert rolled == {1}
+    assert Character.create("Frail", "Elf", "Wizard", {**ALL_TENS, Ability.CONSTITUTION: 1}).hp == 1
+
+
+@pytest.mark.parametrize("race", RACES)
+@pytest.mark.parametrize("dnd_class", CLASSES)
+def test_picked_skills_follow_the_rules(race, dnd_class) -> None:
+    """Test the number of skills, and that none repeats a skill from the race."""
+    character = Character.create("Hero", race, dnd_class)
+    assert len(character.skills) == CLASSES[dnd_class].num_skills
+    assert set(character.skills) <= set(CLASSES[dnd_class].skills)
+    assert not set(character.skills) & set(RACES[race].skills)
+    assert set(character.skill_proficiencies) == {*character.skills, *RACES[race].skills}
+
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        [],
+        [Skill.STEALTH],
+        [Skill.STEALTH, Skill.STEALTH],
+        [Skill.ATHLETICS, Skill.INSIGHT, Skill.STEALTH],
+        [Skill.STEALTH, Skill.ARCANA],
+    ],
+)
+def test_invalid_skill_choices_are_rejected(skills) -> None:
+    """Test too few, repeated, too many and another class's skills for a Monk."""
+    with pytest.raises(ValueError, match="Choose 2 different skills from: Acrobatics, Athletics"):
+        Character.create("Hero", "Human", "Monk", ALL_TENS, skills=skills)
+
+
+def test_a_skill_from_the_race_can_not_be_chosen_again() -> None:
+    """Test Perception, which an Elf already has."""
+    with pytest.raises(ValueError, match="Choose 3 different skills"):
+        Character.create("Hero", "Elf", "Ranger", ALL_TENS, skills=[Skill.PERCEPTION, Skill.STEALTH, Skill.SURVIVAL])
 
 
 @pytest.mark.parametrize(
@@ -176,6 +207,7 @@ def test_roll_check_adds_the_right_modifier(check_type, check, modifier) -> None
         dnd_class="Wizard",
         base_abilities=dict.fromkeys(Ability, 13),
         hp=5,
+        skills=(Skill.ARCANA, Skill.HISTORY),
     )
     rng = random.Random(1)
     results = {character.roll_check(check_type, check, rng) for _ in range(1000)}

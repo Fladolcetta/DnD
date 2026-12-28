@@ -21,13 +21,16 @@
         <div>
           <label for="race">Race</label>
           <select id="race" name="race">
-            {% for name in races %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+            {% for name, race in races.items() %}<option value="{{ name }}"
+                                                         data-skills="{{ race.skills|join('|') }}">{{ name }}</option>{% endfor %}
           </select>
         </div>
         <div>
           <label for="character_class">Class</label>
           <select id="character_class" name="character_class">
-            {% for name in classes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+            {% for name, character_class in classes.items() %}<option value="{{ name }}"
+                                                                      data-skills="{{ character_class.skills|join('|') }}"
+                                                                      data-num-skills="{{ character_class.num_skills }}">{{ name }}</option>{% endfor %}
           </select>
         </div>
         <fieldset id="stats" class="stats" hidden disabled>
@@ -42,6 +45,15 @@
                      max="{{ max_ability }}"
                      required />
             </div>
+          {% endfor %}
+        </fieldset>
+        <fieldset id="skills" class="skills" hidden disabled>
+          <legend id="skills_legend">Skills</legend>
+          {% for skill in skills %}
+            <label>
+              <input type="checkbox" name="skills" value="{{ skill }}" />
+              {{ skill }}
+            </label>
           {% endfor %}
         </fieldset>
         <button class="button" type="submit">Create Character</button>

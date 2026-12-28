@@ -70,6 +70,7 @@ class Race:
     speed: int
     languages: tuple[str, ...]
     traits: tuple[str, ...]
+    skills: tuple[Skill, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,7 @@ class CharacterClass:
     primary_abilities: tuple[Ability, ...]
     worst_ability: Ability
     saving_throws: tuple[Ability, ...]
+    num_skills: int
     skills: tuple[Skill, ...]
 
 
@@ -100,6 +102,7 @@ RACES: Mapping[str, Race] = {
             speed=30,
             languages=("Common", "Elvish"),
             traits=("Darkvision", "Keen Senses", "Fey Ancestry", "Trance"),
+            skills=(Skill.PERCEPTION,),
         ),
         Race(
             name="Dwarf",
@@ -121,6 +124,7 @@ RACES: Mapping[str, Race] = {
             speed=30,
             languages=("Common", "Orc"),
             traits=("Darkvision", "Menacing", "Relentless Endurance", "Savage Attacks"),
+            skills=(Skill.INTIMIDATION,),
         ),
         Race(
             name="Gnome",
@@ -163,6 +167,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.STRENGTH,),
             worst_ability=Ability.INTELLIGENCE,
             saving_throws=(Ability.STRENGTH, Ability.CONSTITUTION),
+            num_skills=2,
             skills=(
                 Skill.ANIMAL_HANDLING,
                 Skill.ATHLETICS,
@@ -178,7 +183,8 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.CHARISMA,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.DEXTERITY, Ability.CHARISMA),
-            skills=(Skill.ACROBATICS, Skill.PERFORMANCE, Skill.PERSUASION),
+            num_skills=3,
+            skills=tuple(Skill),
         ),
         CharacterClass(
             name="Cleric",
@@ -186,6 +192,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.WISDOM,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.WISDOM, Ability.CHARISMA),
+            num_skills=2,
             skills=(Skill.HISTORY, Skill.INSIGHT, Skill.MEDICINE, Skill.PERSUASION, Skill.RELIGION),
         ),
         CharacterClass(
@@ -194,6 +201,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.WISDOM,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.INTELLIGENCE, Ability.WISDOM),
+            num_skills=2,
             skills=(
                 Skill.ARCANA,
                 Skill.ANIMAL_HANDLING,
@@ -211,6 +219,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.STRENGTH, Ability.DEXTERITY),
             worst_ability=Ability.INTELLIGENCE,
             saving_throws=(Ability.STRENGTH, Ability.CONSTITUTION),
+            num_skills=2,
             skills=(
                 Skill.ACROBATICS,
                 Skill.ANIMAL_HANDLING,
@@ -228,6 +237,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.DEXTERITY, Ability.WISDOM),
             worst_ability=Ability.INTELLIGENCE,
             saving_throws=(Ability.STRENGTH, Ability.DEXTERITY),
+            num_skills=2,
             skills=(
                 Skill.ACROBATICS,
                 Skill.ATHLETICS,
@@ -243,6 +253,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.STRENGTH, Ability.CHARISMA),
             worst_ability=Ability.INTELLIGENCE,
             saving_throws=(Ability.WISDOM, Ability.CHARISMA),
+            num_skills=2,
             skills=(
                 Skill.ATHLETICS,
                 Skill.INSIGHT,
@@ -258,6 +269,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.DEXTERITY, Ability.WISDOM),
             worst_ability=Ability.INTELLIGENCE,
             saving_throws=(Ability.STRENGTH, Ability.DEXTERITY),
+            num_skills=3,
             skills=(
                 Skill.ANIMAL_HANDLING,
                 Skill.ATHLETICS,
@@ -275,6 +287,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.DEXTERITY,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.DEXTERITY, Ability.INTELLIGENCE),
+            num_skills=4,
             skills=(
                 Skill.ACROBATICS,
                 Skill.ATHLETICS,
@@ -295,6 +308,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.CHARISMA,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.CONSTITUTION, Ability.CHARISMA),
+            num_skills=2,
             skills=(
                 Skill.ARCANA,
                 Skill.DECEPTION,
@@ -310,6 +324,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.CHARISMA,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.WISDOM, Ability.CHARISMA),
+            num_skills=2,
             skills=(
                 Skill.ARCANA,
                 Skill.DECEPTION,
@@ -326,6 +341,7 @@ CLASSES: Mapping[str, CharacterClass] = {
             primary_abilities=(Ability.INTELLIGENCE,),
             worst_ability=Ability.STRENGTH,
             saving_throws=(Ability.INTELLIGENCE, Ability.WISDOM),
+            num_skills=2,
             skills=(
                 Skill.ARCANA,
                 Skill.HISTORY,
