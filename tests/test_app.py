@@ -37,16 +37,16 @@ def test_home_redirects_to_roll(client) -> None:
 
 def visible_text(html) -> str:
     """Return the text of the right-hand panel, on one line."""
-    panel = html.split('<div class="right">')[1]
+    panel = html.split('<div class="card right">')[1]
     return " ".join(re.sub(r"<[^>]*>", " ", panel).split())
 
 
 @pytest.mark.parametrize(
     ("modifier", "rolls", "expected"),
     [
-        ("1", [6, 5], "Rolling 2d6 + 1 Total Roll with Modifier : 12 Individual Rolls: - 6 - 5 Critical Success!"),
-        ("-3", [1, 5], "Rolling 2d6 - 3 Total Roll with Modifier : 3 Individual Rolls: - 1 - 5 Critical Fail!"),
-        ("", [2, 5], "Rolling 2d6 + 0 Total Roll with Modifier : 7 Individual Rolls: - 2 - 5"),
+        ("1", [6, 5], "Rolling 2d6 + 1 Total Roll with Modifier 12 Individual Rolls 6 5 Critical Success!"),
+        ("-3", [1, 5], "Rolling 2d6 - 3 Total Roll with Modifier 3 Individual Rolls 1 5 Critical Fail!"),
+        ("", [2, 5], "Rolling 2d6 + 0 Total Roll with Modifier 7 Individual Rolls 2 5"),
     ],
 )
 def test_roll_shows_the_result(client, monkeypatch, modifier, rolls, expected) -> None:
@@ -89,18 +89,18 @@ def test_roll_rejects_bad_input(client, query, message) -> None:
 def test_race_details(client) -> None:
     """Test one race in full."""
     assert visible_text(client.get("/races?submit=submit&race=Elf").text) == (
-        "Elf Stats: - Dexterity: +2 - Intelligence: +1 "
-        "Traits: - Darkvision - Keen Senses - Fey Ancestry - Trance "
-        "Languages: - Common - Elvish Speed : 30"
+        "Elf Stats Dexterity +2 Intelligence +1 "
+        "Traits Darkvision Keen Senses Fey Ancestry Trance "
+        "Languages Common Elvish Speed 30"
     )
 
 
 def test_class_details(client) -> None:
     """Test one class in full."""
     assert visible_text(client.get("/classes?submit=submit&character_class=Wizard").text) == (
-        "Wizard Primary Stat: - Intelligence Hit Die : 6 "
-        "Skill Proficiencies: - Arcana - History - Insight - Investigation - Medicine - Religion "
-        "Saving Throw Proficiencies: - Intelligence - Wisdom"
+        "Wizard Primary Stat Intelligence Hit Die 6 "
+        "Skill Proficiencies Arcana History Insight Investigation Medicine Religion "
+        "Saving Throw Proficiencies Intelligence Wisdom"
     )
 
 
@@ -113,10 +113,33 @@ def test_every_race_and_class_has_a_page(client) -> None:
         assert f"<h2>{name}</h2>" in client.get("/classes", query_string=query).text
 
 
-@pytest.mark.parametrize("path", ["/roll", "/races", "/classes"])
-def test_nothing_is_shown_before_submitting(client, path) -> None:
-    """Test that the right-hand panel starts empty."""
-    assert visible_text(client.get(path).text) == ""
+@pytest.mark.parametrize(
+    ("path", "hint"),
+    [
+        ("/roll", "Choose your dice, then roll."),
+        ("/races", "Choose a race to see its details."),
+        ("/classes", "Choose a class to see its details."),
+    ],
+)
+def test_only_a_hint_is_shown_before_submitting(client, path, hint) -> None:
+    """Test the right-hand panel before anything is chosen."""
+    assert visible_text(client.get(path).text) == hint
+
+
+def test_empty_table_links_to_the_create_form(client) -> None:
+    """Test the character table before any character is saved."""
+    page = client.get("/characters").text
+    assert "There are no characters yet." in page
+    assert "<table>" not in page
+
+
+def test_sheet_keeps_its_own_styles(client) -> None:
+    """Test that the styles for the other pages don't reach the character sheet."""
+    client.post("/characters", data=MANUAL_ELF)
+    sheet = client.get("/characters/1").text
+    assert "sheet.css" in sheet
+    assert "pages.css" not in sheet
+    assert "pages.css" in client.get("/roll").text
 
 
 @pytest.mark.parametrize(

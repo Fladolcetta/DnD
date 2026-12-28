@@ -1,47 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Character Table{% endblock title %}
-{% block styles %}
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='container.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='table.css') }}" />
-{% endblock styles %}
 {% block content %}
-  <div class="container">
-    <div class="full">
-      <table>
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-          <th>Race</th>
-          <th>Class</th>
-          <th>Dex</th>
-          <th>Str</th>
-          <th>Con</th>
-          <th>Int</th>
-          <th>Wis</th>
-          <th>Cha</th>
-          <th>Load</th>
-        </tr>
-        {% for char in characters %}
-          <tr>
-            <td>{{ char.char_id }}</td>
-            <td>{{ char.name }}</td>
-            <td>{{ char.race }}</td>
-            <td>{{ char.dnd_class }}</td>
-            <td>{{ char.stats.Dexterity }}</td>
-            <td>{{ char.stats.Strength }}</td>
-            <td>{{ char.stats.Constitution }}</td>
-            <td>{{ char.stats.Intelligence }}</td>
-            <td>{{ char.stats.Wisdom }}</td>
-            <td>{{ char.stats.Charisma }}</td>
-            <td>
-              <form action="{{ url_for('pages.show_character', char_id=char.char_id) }}">
-                <button type="submit">Load</button>
-              </form>
-            </td>
-          </tr>
-        {% endfor %}
-      </table>
-    </div>
-  </div>
+  <main class="page">
+    <h1>{{ self.title() }}</h1>
+    {% if characters %}
+      <div class="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Race</th>
+              <th>Class</th>
+              <th>Dex</th>
+              <th>Str</th>
+              <th>Con</th>
+              <th>Int</th>
+              <th>Wis</th>
+              <th>Cha</th>
+              <th>Load</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for char in characters %}
+              <tr>
+                <td>{{ char.char_id }}</td>
+                <td>{{ char.name }}</td>
+                <td>{{ char.race }}</td>
+                <td>{{ char.dnd_class }}</td>
+                <td>{{ char.stats.Dexterity }}</td>
+                <td>{{ char.stats.Strength }}</td>
+                <td>{{ char.stats.Constitution }}</td>
+                <td>{{ char.stats.Intelligence }}</td>
+                <td>{{ char.stats.Wisdom }}</td>
+                <td>{{ char.stats.Charisma }}</td>
+                <td>
+                  <form action="{{ url_for('pages.show_character', char_id=char.char_id) }}">
+                    <button class="button small" type="submit">Load</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card">
+        <p>There are no characters yet.</p>
+        <a class="button" href="{{ url_for('pages.new_character') }}">Create Character</a>
+      </div>
+    {% endif %}
+  </main>
 {% endblock content %}

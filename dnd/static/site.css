@@ -1,0 +1,40 @@
+/* For every page. Fonts are set on the nav only, so the character sheet doesn't inherit them. */
+body {
+  margin: 0;
+  background-color: #f3f4f6;
+}
+.topnav {
+  display: flex;
+  gap: 4px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  background-color: #18181b;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+}
+.topnav a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #d4d4d8;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topnav a:first-child {
+  margin-left: auto;
+}
+.topnav a:last-child {
+  margin-right: auto;
+}
+.topnav a:hover {
+  background-color: #3f3f46;
+  color: white;
+}
+.topnav a.active {
+  background-color: #b91c1c;
+  color: white;
+}
+.topnav a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}

@@ -1,14 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ error.name }}{% endblock title %}
-{% block styles %}
-  <link rel="stylesheet"
-        href="{{ url_for('static', filename='container.css') }}" />
-{% endblock styles %}
 {% block content %}
-  <div class="container">
-    <div class="full">
-      <h2>{{ error.name }}</h2>
+  <main class="page">
+    <div class="card narrow">
+      <h1>{{ error.name }}</h1>
       <p>{{ error.description }}</p>
     </div>
-  </div>
+  </main>
 {% endblock content %}

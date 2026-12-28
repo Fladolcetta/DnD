@@ -16,3 +16,9 @@
     <p>- {{ ability }}: {{ score }} ({{ "%+d"|format(character.find_modifier_stat(ability)) }})</p>
   {% endfor %}
 {% endmacro %}
+{% macro chip_list(title, items) %}
+  <h3>{{ title }}</h3>
+  <ul class="chips">
+    {% for item in items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+{% endmacro %}

@@ -1,37 +1,27 @@
 {% extends "split_page.html" %}
-{% from "macros.html" import titled_list %}
 {% block title %}Dice Roller{% endblock title %}
 {% block left %}
-  <form>
-    <p>
-      <label for="num_sides">Number of Sides:</label>
-      <br />
+  <form class="fields">
+    <div>
+      <label for="num_sides">Number of Sides</label>
       <select id="num_sides" name="num_sides">
-        {% for size in die_sizes %}
-          <option value="{{ size }}">{{ size }}</option>
-        {% endfor %}
+        {% for size in die_sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}
       </select>
-    </p>
-    <p>
-      <label for="num_dice">Number of Dice:</label>
-      <br />
+    </div>
+    <div>
+      <label for="num_dice">Number of Dice</label>
       <input type="number"
              id="num_dice"
              name="num_dice"
              value="{{ num_dice }}"
              min="1"
              max="{{ max_dice }}" />
-    </p>
-    <p>
-      <label for="modifier">Modifier:</label>
-      <br />
+    </div>
+    <div>
+      <label for="modifier">Modifier</label>
       <input type="number" id="modifier" name="modifier" value="{{ modifier }}" />
-    </p>
-    <p>
-      <label for="submit">Roll Dice:</label>
-      <br />
-      <input type="submit" id="submit" name="submit" value="submit" />
-    </p>
+    </div>
+    <button class="button" type="submit" name="submit" value="submit">Roll Dice</button>
   </form>
 {% endblock left %}
 {% block right %}
@@ -39,13 +29,18 @@
     <h2>
       Rolling {{ num_dice }}d{{ num_sides }} {{ "-" if modifier < 0 else "+" }} {{ modifier|abs }}
     </h2>
-    <p><b>Total Roll with Modifier</b>: {{ rolls|sum + modifier }}</p>
-    {{ titled_list("Individual Rolls", rolls) }}
-    {% if num_sides in rolls %}
-      <p>Critical Success!</p>
-    {% endif %}
-    {% if 1 in rolls %}
-      <p>Critical Fail!</p>
-    {% endif %}
+    <p class="total">
+      Total Roll with Modifier <strong>{{ rolls|sum + modifier }}</strong>
+    </p>
+    <h3>Individual Rolls</h3>
+    <ul class="chips dice">
+      {% for roll in rolls %}
+        <li {% if roll == num_sides %}class="highest"{% elif roll == 1 %}class="lowest"{% endif %}>{{ roll }}</li>
+      {% endfor %}
+    </ul>
+    {% if num_sides in rolls %}<p class="critical success">Critical Success!</p>{% endif %}
+    {% if 1 in rolls %}<p class="critical fail">Critical Fail!</p>{% endif %}
+  {% else %}
+    <p class="hint">Choose your dice, then roll.</p>
   {% endif %}
 {% endblock right %}
