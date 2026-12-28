@@ -3,7 +3,7 @@ services:
     container_name: dnd-app
     build: .
     environment:
-      DND_DATABASE: /data/dnd.sqlite3
+      GUNICORN_CMD_ARGS: --reload
     volumes:
       - .:/dnd
       - database:/data

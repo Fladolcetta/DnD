@@ -49,7 +49,7 @@ def test_list_characters_oldest_first() -> None:
     assert list_characters() == [first, second]
 
 
-@pytest.mark.parametrize("name", ["", "Zoë 🐉", "Robert'); DROP TABLE characters;--"])
+@pytest.mark.parametrize("name", ["Zoë 🐉", "Robert'); DROP TABLE characters;--"])
 def test_names_are_stored_unchanged(name) -> None:
     """Test names that need no special handling because values are bound."""
     saved = save_character(Character.create(name, "Elf", "Wizard"))

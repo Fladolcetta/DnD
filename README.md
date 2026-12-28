@@ -18,6 +18,12 @@ The app saves characters in `instance/dnd.sqlite3`. Set `DND_DATABASE` to use an
 
 To run the app in Docker instead, type `make docker-up`, and `make docker-down` to stop it.
 
+If the app can't write to a Docker volume from an older version, stop it and run this once:
+
+```bash
+docker compose run --rm --user root app chown -R 1000 /data
+```
+
 ## Checks
 
 - `make -j test`: run the linters and tests

@@ -6,7 +6,8 @@
     <div>
       <label for="character_class">Class</label>
       <select id="character_class" name="character_class">
-        {% for name in classes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+        {% for name in classes %}<option value="{{ name }}"
+                                         {% if character_class and name == character_class.name %}selected{% endif %}>{{ name }}</option>{% endfor %}
       </select>
     </div>
     <button class="button" type="submit" name="submit" value="submit">Show Class</button>
