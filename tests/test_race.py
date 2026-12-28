@@ -1,6 +1,6 @@
 """Tests for the race class."""
 
-from src.race import Race
+from dnd.race import Race
 
 
 def test_race_initialization() -> None:

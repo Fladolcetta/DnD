@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import contextlib
 
-from src.character_class import CharacterClass
-from src.db import DB
-from src.dice import Dice
-from src.race import Race
+from dnd.character_class import CharacterClass
+from dnd.db import DB
+from dnd.dice import Dice
+from dnd.race import Race
 
 
 class Character:
@@ -178,9 +178,7 @@ class Character:
         perception_proficiency = 0
         if "Perception" in self.skill_proficiencies:
             perception_proficiency = self.proficiency_bonus
-        self.passive_perception = (
-            base_perception + wisdom_modifier + perception_proficiency
-        )
+        self.passive_perception = base_perception + wisdom_modifier + perception_proficiency
 
     def roll_stats(self, primary_stat: list, worst_stat: list) -> None:
         """Roll the stats for the character."""

@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.sheet_generator import SheetGenerator
+from dnd.sheet_generator import SheetGenerator
 
 
 class MockCharacter:

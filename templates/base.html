@@ -5,7 +5,7 @@
     <meta name="keywords" content="dnd, d&d, dungeons and dragons" />
     <meta name="description" content="A simple tool for Dungeons and Dragons" />
     <title>Frank's Dnd Tool - {{ subtitle }}</title>
-    <link rel="stylesheet" type="text/css" href="/static/topnav.css" />
+    <link rel="stylesheet" href="/static/topnav.css" />
     {{ other_styles|safe }}
   </head>
   <style>
@@ -21,12 +21,9 @@
       <a id="/character_sheet" href="/character_sheet">Character Sheet</a>
       <a id="/table" href="/table">Get All Characters</a>
     </div>
-    <script type="text/javascript" src="/static/topnav.js"></script>
+    <script src="/static/topnav.js"></script>
     {{ content|safe }}
-    <script
-      type="text/javascript"
-      src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"
-    ></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     {{ other_scripts|safe }}
   </body>
 </html>

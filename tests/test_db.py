@@ -3,7 +3,7 @@
 import os
 from unittest.mock import MagicMock, patch
 
-from src.db import DB
+from dnd.db import DB
 
 
 @patch.dict(
@@ -35,8 +35,8 @@ def test_db_destruction() -> None:
     clear=True,
 )
 @patch("mysql.connector.connect")
-@patch("src.character.Character")
-@patch("src.db.DB.insert_into_table")
+@patch("dnd.character.Character")
+@patch("dnd.db.DB.insert_into_table")
 def test_insert_character(mock_insert, mock_character, mock_connect) -> None:
     """Test the insert_character method."""
     # Mock the database connection and cursor
@@ -139,7 +139,7 @@ def test_read_from_table(mock_connect) -> None:
     {"MYSQL_USER": "user", "MYSQL_PASSWORD": "password"},
     clear=True,
 )
-@patch("src.db.DB.read_from_table")
+@patch("dnd.db.DB.read_from_table")
 @patch("mysql.connector")
 def test_load_character_list(mock_connect, mock_read_from_table) -> None:
     """Test the load_character_list method."""
@@ -162,7 +162,7 @@ def test_load_character_list(mock_connect, mock_read_from_table) -> None:
     {"MYSQL_USER": "user", "MYSQL_PASSWORD": "password"},
     clear=True,
 )
-@patch("src.db.DB.load_character_list")
+@patch("dnd.db.DB.load_character_list")
 @patch("mysql.connector")
 def test_load_character(mock_connect, mock_load_character_list) -> None:
     """Test the load_character method."""

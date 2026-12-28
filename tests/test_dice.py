@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from src.dice import Dice
+from dnd.dice import Dice
 
 
 def test_dice_initialization() -> None:

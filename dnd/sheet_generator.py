@@ -1,7 +1,7 @@
 """A module for generating a character sheet key_pairs."""
 
-from src.character import Character
-from src.text_printer import TextPrinter
+from dnd.character import Character
+from dnd.text_printer import TextPrinter
 
 
 class SheetGenerator:

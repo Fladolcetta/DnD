@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from flask import render_template
 
-from src.character import Character
-from src.character_class import CharacterClass
-from src.db import DB
-from src.race import Race
-from src.sheet_generator import SheetGenerator
-from src.text_printer import TextPrinter
+from dnd.character import Character
+from dnd.character_class import CharacterClass
+from dnd.db import DB
+from dnd.race import Race
+from dnd.sheet_generator import SheetGenerator
+from dnd.text_printer import TextPrinter
 
 
 class PageLoader:
@@ -209,15 +209,13 @@ class PageLoader:
     def build_script_string(self, script_list: list) -> str:
         """Build a string of script tags."""
         script_string = "\n".join(
-            f"        <script type='text/javascript' src='/static/{script}.js'></script>"
-            for script in script_list
+            f"        <script type='text/javascript' src='/static/{script}.js'></script>" for script in script_list
         )
         return script_string + "\n" if script_list else ""
 
     def build_styles_string(self, styles_list: list) -> str:
         """Build a string of style tags."""
         styles_string = "\n".join(
-            f"    <link rel='stylesheet' type='text/css' href='/static/{style}.css'>"
-            for style in styles_list
+            f"    <link rel='stylesheet' type='text/css' href='/static/{style}.css'>" for style in styles_list
         )
         return styles_string + "\n" if styles_list else ""

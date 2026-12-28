@@ -2,10 +2,10 @@
 
 from unittest.mock import Mock, patch
 
-from src.character import Character
-from src.character_class import CharacterClass
-from src.race import Race
-from src.text_printer import TextPrinter
+from dnd.character import Character
+from dnd.character_class import CharacterClass
+from dnd.race import Race
+from dnd.text_printer import TextPrinter
 
 
 def test_text_printer_initialization() -> None:
@@ -181,7 +181,7 @@ def test_print_class_info() -> None:
     assert "<p><b>Hit Die</b>: 6</p>" in result
 
 
-@patch("src.text_printer.Dice")
+@patch("dnd.text_printer.Dice")
 def test_print_roll_success(mock_dice) -> None:
     """Test the print_roll method."""
     mock_dice.return_value.total = 18
@@ -195,7 +195,7 @@ def test_print_roll_success(mock_dice) -> None:
     assert "Critical Success!" in result
 
 
-@patch("src.text_printer.Dice")
+@patch("dnd.text_printer.Dice")
 def test_print_roll_fail(mock_dice) -> None:
     """Test the print_roll method."""
     mock_dice.return_value.total = 0

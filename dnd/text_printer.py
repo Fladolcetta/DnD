@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from src.character import Character
-from src.character_class import CharacterClass
-from src.dice import Dice
-from src.race import Race
+from dnd.character import Character
+from dnd.character_class import CharacterClass
+from dnd.dice import Dice
+from dnd.race import Race
 
 
 class TextPrinter:

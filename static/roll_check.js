@@ -4,6 +4,7 @@ function sendData() {
   char_id = char_id.replaceAll("'", "");
   char_id = char_id.replaceAll('"', "");
   let check_type = document.getElementById("check_type").value;
+  let check;
   if (check_type === "save") {
     check = document.getElementById("stat_select").value;
   } else if (check_type === "stat") {
