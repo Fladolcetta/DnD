@@ -46,11 +46,9 @@ strict = true
 module = [
     "main",
     "dnd.character",
-    "dnd.character_class",
     "dnd.db",
     "dnd.dice",
     "dnd.page_loader",
-    "dnd.race",
     "dnd.sheet_generator",
     "dnd.text_printer",
 ]

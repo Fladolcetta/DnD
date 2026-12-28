@@ -5,9 +5,8 @@ from __future__ import annotations
 from flask import render_template
 
 from dnd.character import Character
-from dnd.character_class import CharacterClass
 from dnd.db import DB
-from dnd.race import Race
+from dnd.rules import CLASSES, RACES
 from dnd.sheet_generator import SheetGenerator
 from dnd.text_printer import TextPrinter
 
@@ -107,7 +106,7 @@ class PageLoader:
     def load_races(self, args: dict) -> str:
         """Load the races page."""
         text_printer = TextPrinter()
-        race_list = Race.get_all_races()
+        race_list = list(RACES)
         race = args.get("race") or "Human"
         left_content = render_template("race.html", race_list=race_list)
         right_content = text_printer.print_race_info(race)
@@ -117,7 +116,7 @@ class PageLoader:
     def load_classes(self, args: dict) -> str:
         """Load the classes page."""
         text_printer = TextPrinter()
-        class_list = CharacterClass.get_all_classes()
+        class_list = list(CLASSES)
         character_class = args.get("character_class") or "Barbarian"
         left_content = render_template("class.html", class_list=class_list)
         right_content = text_printer.print_class_info(character_class)
@@ -156,8 +155,8 @@ class PageLoader:
 
     def load_create_character(self, args: dict) -> str:
         """Load the sheet page."""
-        race_list = Race.get_all_races()
-        class_list = CharacterClass.get_all_classes()
+        race_list = list(RACES)
+        class_list = list(CLASSES)
         left_content = render_template(
             "create.html",
             subtitle="Character Generator",

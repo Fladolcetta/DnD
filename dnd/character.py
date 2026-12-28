@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import contextlib
-
-from dnd.character_class import CharacterClass
 from dnd.db import DB
 from dnd.dice import Dice
-from dnd.race import Race
+from dnd.rules import CLASSES, RACES, SKILL_ABILITIES
 
 
 class Character:
@@ -53,9 +50,8 @@ class Character:
         max_stat = 20
 
         if stats is None:
-            primary_stat = CharacterClass(self.dnd_class).get_primary_stat()
-            worst_stat = CharacterClass(self.dnd_class).get_worst_stat()
-            self.roll_stats(primary_stat, worst_stat)
+            character_class = CLASSES[self.dnd_class]
+            self.roll_stats(list(character_class.primary_abilities), [character_class.worst_ability])
         else:
             # Validate stats
             required_stats = ["Constitution", "Dexterity", "Strength", "Wisdom", "Intelligence", "Charisma"]
@@ -99,25 +95,24 @@ class Character:
 
     def update_race_details(self) -> None:
         """Update the character based on the race."""
-        race_object = Race(self.race)
-        self.speed = race_object.speed
-        self.languages = race_object.languages
-        self.traits = race_object.traits
-        for stat in self.stats:
-            with contextlib.suppress(KeyError):
-                self.stats[stat] = self.stats[stat] + race_object.stats[stat]
+        race = RACES[self.race]
+        self.speed = race.speed
+        self.languages = list(race.languages)
+        self.traits = list(race.traits)
+        for stat, bonus in race.ability_bonuses.items():
+            self.stats[stat] += bonus
         self.stats = dict(sorted(self.stats.items()))
 
     def update_class_details(self) -> None:
         """Update the character based on the class."""
-        class_object = CharacterClass(self.dnd_class)
-        self.hit_die = str(self.level) + "d" + str(class_object.hit_die)
-        self.skill_proficiencies = class_object.get_skill_proficiencies()
+        character_class = CLASSES[self.dnd_class]
+        self.hit_die = str(self.level) + "d" + str(character_class.hit_die)
+        self.skill_proficiencies = list(character_class.skills)
         for skill in self.all_skills:
             if skill in self.skill_proficiencies:
                 self.all_skills[skill] = self.all_skills[skill] + self.proficiency_bonus
 
-        self.save_proficiencies = class_object.get_saving_throw_proficiencies()
+        self.save_proficiencies = list(character_class.saving_throws)
         for stat, value in self.stats.items():
             modifier = Character.find_modifier_value(value)
             if stat in self.save_proficiencies:
@@ -126,29 +121,7 @@ class Character:
 
     def update_skills(self) -> None:
         """Update the skills based on the stats."""
-        strength_skills = ["Athletics"]
-        dexterity_skills = ["Acrobatics", "Sleight of Hand", "Stealth"]
-        intelligence_skills = [
-            "Arcana",
-            "History",
-            "Investigation",
-            "Nature",
-            "Religion",
-        ]
-        wisdom_skills = [
-            "Animal Handling",
-            "Insight",
-            "Medicine",
-            "Perception",
-            "Survival",
-        ]
-        charisma_skills = ["Deception", "Intimidation", "Performance", "Persuasion"]
-        self.update_skill_for_stat("Strength", strength_skills)
-        self.update_skill_for_stat("Dexterity", dexterity_skills)
-        self.update_skill_for_stat("Intelligence", intelligence_skills)
-        self.update_skill_for_stat("Wisdom", wisdom_skills)
-        self.update_skill_for_stat("Charisma", charisma_skills)
-        self.all_skills = dict(sorted(self.all_skills.items()))
+        self.all_skills = {skill: self.find_modifier_stat(ability) for skill, ability in SKILL_ABILITIES.items()}
 
     def update_ac(self) -> None:
         """Update the AC based on the stats."""
@@ -192,11 +165,6 @@ class Character:
         for key, value in self.stats.items():
             if value == 0:
                 self.stats[key] = stat_array.pop(0)
-
-    def update_skill_for_stat(self, stat: str, skill_list: list) -> None:
-        """Update the skill based on the stat."""
-        for skill in skill_list:
-            self.all_skills[skill] = self.find_modifier_stat(stat)
 
     def load_character_from_db(self, char_id: int) -> None:
         """Load the character from the database."""

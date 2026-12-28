@@ -23,31 +23,6 @@ def test_character_destruction() -> None:
     del character
 
 
-@pytest.fixture(name="_mock_race")
-def fixture_mock_race() -> None:
-    """Mock the race class."""
-    with patch("dnd.character.Race") as mock_race_object:
-        instance = mock_race_object.return_value
-        instance.speed = 30
-        instance.languages = ["Common", "Elvish"]
-        instance.traits = ["Darkvision", "Keen Senses"]
-        instance.stats = {"Dexterity": 2, "Intelligence": 1}
-        yield mock_race_object
-
-
-@pytest.fixture(name="_mock_character_class")
-def fixture_mock_character_class() -> None:
-    """Mock the CharacterClass class."""
-    with patch("dnd.character.CharacterClass") as mock_character_class_object:
-        instance = mock_character_class_object.return_value
-        instance.get_primary_stat.return_value = ["Dexterity"]
-        instance.get_worst_stat.return_value = ["Strength"]
-        instance.hit_die = 10
-        instance.get_skill_proficiencies.return_value = ["Acrobatics", "Perception"]
-        instance.get_saving_throw_proficiencies.return_value = ["Dexterity"]
-        yield mock_character_class_object
-
-
 def test_character__stat_validation() -> None:
     """Test the validation of the Character class."""
     char = Character()
@@ -70,11 +45,9 @@ def test_character_initialization() -> None:
     assert character.ac == 10
 
 
-@pytest.mark.usefixtures("_mock_race", "_mock_character_class")
 @patch("dnd.character.Dice")
 def test_new_character(mock_dice) -> None:
     """Test the new_character method."""
-    # _mock_race, and _mock_character_class are fixtures
     mock_dice.return_value = MagicMock()
     mock_dice.return_value.roll_stats.return_value = [14, 10, 10, 10, 10, 8]
     mock_dice.return_value.total = 14
@@ -90,10 +63,11 @@ def test_new_character(mock_dice) -> None:
     assert character.passive_perception == 12  # 10 + Wisdom modifier (0) + proficiency bonus (2)
     assert character.speed == 30
     assert character.languages == ["Common", "Elvish"]
-    assert character.traits == ["Darkvision", "Keen Senses"]
+    assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
     assert character.stats["Dexterity"] == 16  # Base 14 + Race bonus 2
-    assert character.stats["Strength"] == 8  # Base 8
-    assert character.all_skills["Acrobatics"] == 5  # Dexterity modifier (3) + proficiency bonus (2)
+    assert character.stats["Intelligence"] == 9  # Worst roll 8 + Race bonus 1
+    assert character.all_skills["Stealth"] == 5  # Dexterity modifier (3) + proficiency bonus (2)
+    assert character.all_skills["Acrobatics"] == 3  # Dexterity modifier (3), not proficient
 
 
 @patch("dnd.character.DB")
@@ -107,10 +81,9 @@ def test_store_character_in_db(mock_db) -> None:
     assert character.char_id == 42
 
 
-@pytest.mark.usefixtures("_mock_dice", "_mock_race", "_mock_character_class")
+@pytest.mark.usefixtures("_mock_dice")
 def test_find_modifier_stat() -> None:
     """Test the find_modifier_stat method."""
-    # _mock_dice, _mock_race, and _mock_character_class are fixtures
     character = Character()
     character.new_character("Aragorn", "Elf", "Ranger")
     character.stats["Dexterity"] = 14
@@ -124,36 +97,31 @@ def test_find_modifier_value() -> None:
     assert Character.find_modifier_value(8) == -1
 
 
-@pytest.mark.usefixtures("_mock_race")
 def test_update_race_details() -> None:
     """Test the update_race_details method."""
-    # _mock_race is a fixture
     character = Character()
     character.race = "Elf"
     character.update_race_details()
     assert character.speed == 30
     assert character.languages == ["Common", "Elvish"]
-    assert character.traits == ["Darkvision", "Keen Senses"]
+    assert character.traits == ["Darkvision", "Keen Senses", "Fey Ancestry", "Trance"]
     assert character.stats["Dexterity"] == 2
     assert character.stats["Intelligence"] == 1
 
 
-@pytest.mark.usefixtures("_mock_character_class")
 def test_update_class_details() -> None:
     """Test the update_class_details method."""
-    # _mock_character_class is a fixture
     character = Character()
     character.dnd_class = "Ranger"
     character.update_class_details()
     assert character.hit_die == "1d10"
-    assert character.skill_proficiencies == ["Acrobatics", "Perception"]
-    assert character.save_proficiencies == ["Dexterity"]
+    assert "Stealth" in character.skill_proficiencies
+    assert "Acrobatics" not in character.skill_proficiencies
+    assert character.save_proficiencies == ["Strength", "Dexterity"]
 
 
-@pytest.mark.usefixtures("_mock_character_class")
 def test_update_skills() -> None:
     """Test the update_skills method."""
-    # _mock_character_class is a fixture
     character = Character()
     character.stats["Dexterity"] = 12
     character.update_skills()
@@ -209,15 +177,6 @@ def test_roll_stats(mock_dice) -> None:
     character.roll_stats(["Dexterity"], ["Strength"])
     assert character.stats["Dexterity"] == 14
     assert character.stats["Strength"] == 8
-
-
-def test_update_skill_for_stat() -> None:
-    """Test the update_skill_for_stat method."""
-    character = Character()
-    character.stats["Dexterity"] = 14
-    character.all_skills["Acrobatics"] = 0
-    character.update_skill_for_stat("Dexterity", ["Acrobatics"])
-    assert character.all_skills["Acrobatics"] == 2
 
 
 @patch("dnd.character.DB")
