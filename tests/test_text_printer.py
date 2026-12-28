@@ -1,6 +1,6 @@
 """Tests for the TextPrinter class."""
 
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from dnd.character import Character
 from dnd.text_printer import TextPrinter
@@ -25,20 +25,6 @@ def test_split_string() -> None:
     test_string = "Line 1\nLine 2"
     expected_output = "<p>Line 1</p><p>Line 2</p>"
     assert printer.split_string(test_string) == expected_output
-
-
-def test_header() -> None:
-    """Test the header method."""
-    printer = TextPrinter()
-    printer.header("My Title")
-    assert printer.text_to_print == "<h1>My Title</h1>\n"
-
-
-def test_subheader() -> None:
-    """Test the subheader method."""
-    printer = TextPrinter()
-    printer.subheader("Sub Title")
-    assert printer.text_to_print == "<h2>Sub Title</h2>\n"
 
 
 def test_bolded() -> None:
@@ -145,43 +131,3 @@ def test_print_basic_stats() -> None:
     assert "<p><b>Race</b>: Hobbit</p>" in result
     assert "<p><b>Class</b>: Rogue</p>" in result
     assert "<p><b>Stats:</b></p><p> - Dexterity: 16 (+3)</p>" in result
-
-
-def test_print_race_info() -> None:
-    """Test the print_race_info method."""
-    printer = TextPrinter()
-    result = printer.print_race_info("Elf")
-
-    assert "<p><h2>Elf</h2></p>" in result
-    assert "<p><b>Stats:</b></p><p> - Dexterity: +2</p>" in result
-
-
-def test_print_class_info() -> None:
-    """Test the print_class_info method."""
-    printer = TextPrinter()
-    result = printer.print_class_info("Wizard")
-
-    assert "<p><h2>Wizard</h2></p>" in result
-    assert "<p><b>Hit Die</b>: 6</p>" in result
-
-
-@patch("dnd.text_printer.roll_dice", return_value=[6, 5, 6])
-def test_print_roll_success(mock_roll_dice) -> None:
-    """Test the print_roll method."""
-    result = TextPrinter().print_roll(3, 6, 1)
-
-    mock_roll_dice.assert_called_once_with(3, 6)
-    assert "<p><b>Total Roll with Modifier</b>: 18</p>" in result
-    assert "Critical Success!" in result
-    assert "Critical Fail!" not in result
-
-
-@patch("dnd.text_printer.roll_dice", return_value=[1])
-def test_print_roll_fail(mock_roll_dice) -> None:
-    """Test the print_roll method."""
-    result = TextPrinter().print_roll(1, 6, -1)
-
-    mock_roll_dice.assert_called_once_with(1, 6)
-    assert "<p><b>Total Roll with Modifier</b>: 0</p>" in result
-    assert "Critical Fail!" in result
-    assert "Critical Success!" not in result

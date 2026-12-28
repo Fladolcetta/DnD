@@ -5,6 +5,9 @@ import secrets
 
 SYSTEM_RANDOM = secrets.SystemRandom()
 
+DIE_SIZES = (4, 6, 8, 10, 12, 20, 100)
+MAX_DICE = 100
+
 
 def roll_dice(num_dice: int, num_sides: int, rng: random.Random = SYSTEM_RANDOM) -> list[int]:
     """Roll dice and return each result."""

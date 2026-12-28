@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from dnd.character import Character, ability_modifier
-from dnd.dice import roll_dice
-from dnd.rules import CLASSES, RACES
 
 
 class TextPrinter:
@@ -23,14 +21,6 @@ class TextPrinter:
         string_array = string.split("\n")
         join_string = "</p><p>"
         return "<p>" + join_string.join(string_array) + "</p>"
-
-    def header(self, title: str) -> None:
-        """Print the header."""
-        self.update_text_to_print(f"<h1>{title}</h1>")
-
-    def subheader(self, title: str) -> None:
-        """Print the subheader."""
-        self.update_text_to_print(f"<h2>{title}</h2>")
 
     def bolded(self, text: str) -> None:
         """Print the text in bold."""
@@ -109,43 +99,4 @@ class TextPrinter:
         self.print_single_value(character.race, "Race")
         self.print_single_value(character.dnd_class, "Class")
         self.print_dict_with_data_and_modifiers(character.stats, "Stats")
-        return self.split_string(self.text_to_print)
-
-    def print_race_info(self, race_name: str) -> str:
-        """Print the list of races."""
-        self.text_to_print = ""
-        current_race = RACES[race_name]
-        self.subheader(f"{current_race.name}")
-        self.print_dict_with_modifiers(dict(current_race.ability_bonuses), "Stats")
-        self.print_data(list(current_race.traits), "Traits")
-        self.print_data(list(current_race.languages), "Languages")
-        self.print_single_value(current_race.speed, "Speed")
-        return self.split_string(self.text_to_print)
-
-    def print_class_info(self, class_name: str) -> str:
-        """Print the list of classes."""
-        self.text_to_print = ""
-        current_class = CLASSES[class_name]
-        self.subheader(f"{current_class.name}")
-        self.print_data(list(current_class.primary_abilities), "Primary Stat")
-        self.print_single_value(current_class.hit_die, "Hit Die")
-        self.print_data(list(current_class.skills), "Skill Proficiencies")
-        self.print_data(
-            list(current_class.saving_throws),
-            "Saving Throw Proficiencies",
-        )
-        return self.split_string(self.text_to_print)
-
-    def print_roll(self, num_dice: int, num_sides: int, modifier: int) -> str:
-        """Print the roll of the dice."""
-        self.text_to_print = ""
-        rolls = roll_dice(num_dice, num_sides)
-        modifier_string = f" + {modifier}" if modifier >= 0 else f" - {abs(modifier)}"
-        self.subheader(f"Rolling {num_dice}d{num_sides}{modifier_string}")
-        self.print_single_value(sum(rolls) + modifier, "Total Roll with Modifier")
-        self.print_data(rolls, "Individual Rolls")
-        if num_sides in rolls:
-            self.update_text_to_print("Critical Success!")
-        if 1 in rolls:
-            self.update_text_to_print("Critical Fail!")
         return self.split_string(self.text_to_print)

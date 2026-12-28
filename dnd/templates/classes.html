@@ -1,0 +1,30 @@
+{% extends "split_page.html" %}
+{% from "macros.html" import titled_list %}
+{% block title %}Class Info{% endblock title %}
+{% block left %}
+  <form>
+    <p>
+      <label for="character_class">Class:</label>
+      <br />
+      <select id="character_class" name="character_class">
+        {% for name in classes %}
+          <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <p>
+      <label for="submit">Show Class:</label>
+      <br />
+      <input type="submit" id="submit" name="submit" value="submit" />
+    </p>
+  </form>
+{% endblock left %}
+{% block right %}
+  {% if character_class %}
+    <h2>{{ character_class.name }}</h2>
+    {{ titled_list("Primary Stat", character_class.primary_abilities) }}
+    <p><b>Hit Die</b>: {{ character_class.hit_die }}</p>
+    {{ titled_list("Skill Proficiencies", character_class.skills) }}
+    {{ titled_list("Saving Throw Proficiencies", character_class.saving_throws) }}
+  {% endif %}
+{% endblock right %}

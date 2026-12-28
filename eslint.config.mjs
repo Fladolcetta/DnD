@@ -4,7 +4,7 @@ import globals from "globals";
 export default [
   js.configs.recommended,
   {
-    files: ["dnd/static/**/*.js", "static/**/*.js"],
+    files: ["dnd/static/**/*.js"],
     languageOptions: {
       sourceType: "script",
       globals: { ...globals.browser, ...globals.jquery },

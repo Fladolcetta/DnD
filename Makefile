@@ -3,7 +3,10 @@ export UV_LOCKED := 1
 
 HADOLINT_IMAGE := hadolint/hadolint:v2.18.0
 
-LINTERS := ruff ruff-format mypy djlint eslint prettier write-good hadolint compose-config
+# The template rewrite replaces these, so leave their formatting alone
+OLD_TEMPLATES := create.html,character_sheet.html
+
+LINTERS := ruff ruff-format mypy djlint djlint-format eslint prettier write-good hadolint compose-config
 
 .PHONY: setup up docker-up docker-down test pytest coverage lint format $(LINTERS)
 
@@ -14,7 +17,7 @@ setup:
 	npm ci
 
 up:
-	uv run flask --app main run --debug --port 8080
+	uv run flask --app dnd.app run --debug --port 8080
 
 docker-up:
 	docker compose up --build --detach
@@ -44,10 +47,13 @@ mypy:
 	uv run mypy
 
 djlint:
-	uv run djlint templates --lint
+	uv run djlint dnd/templates --lint
+
+djlint-format:
+	uv run djlint dnd/templates --check --extend-exclude $(OLD_TEMPLATES)
 
 eslint:
-	npx eslint static
+	npx eslint dnd/static
 
 prettier:
 	npx prettier --check .
@@ -64,4 +70,5 @@ compose-config:
 format:
 	uv run ruff check --fix
 	uv run ruff format
+	uv run djlint dnd/templates --reformat --warn --quiet --extend-exclude $(OLD_TEMPLATES)
 	npx prettier --write .

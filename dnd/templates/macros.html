@@ -1,0 +1,6 @@
+{% macro titled_list(title, items) %}
+  <p><b>{{ title }}:</b></p>
+  {% for item in items %}
+    <p>- {{ item }}</p>
+  {% endfor %}
+{% endmacro %}

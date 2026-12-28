@@ -12,10 +12,7 @@ COPY pyproject.toml uv.lock .python-version /dnd/
 RUN uv sync --locked --no-dev --no-cache
 
 COPY dnd/ /dnd/dnd/
-COPY templates/ /dnd/templates/
-COPY static/ /dnd/static/
-COPY main.py /dnd/
 
 EXPOSE 5000
 
-CMD ["gunicorn", "main:app", "-b", "0.0.0.0:5000", "-w", "4", "--reload"]
+CMD ["gunicorn", "dnd.app:create_app()", "-b", "0.0.0.0:5000", "-w", "4", "--reload"]

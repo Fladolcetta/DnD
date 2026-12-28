@@ -1,0 +1,51 @@
+{% extends "split_page.html" %}
+{% from "macros.html" import titled_list %}
+{% block title %}Dice Roller{% endblock title %}
+{% block left %}
+  <form>
+    <p>
+      <label for="num_sides">Number of Sides:</label>
+      <br />
+      <select id="num_sides" name="num_sides">
+        {% for size in die_sizes %}
+          <option value="{{ size }}">{{ size }}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <p>
+      <label for="num_dice">Number of Dice:</label>
+      <br />
+      <input type="number"
+             id="num_dice"
+             name="num_dice"
+             value="{{ num_dice }}"
+             min="1"
+             max="{{ max_dice }}" />
+    </p>
+    <p>
+      <label for="modifier">Modifier:</label>
+      <br />
+      <input type="number" id="modifier" name="modifier" value="{{ modifier }}" />
+    </p>
+    <p>
+      <label for="submit">Roll Dice:</label>
+      <br />
+      <input type="submit" id="submit" name="submit" value="submit" />
+    </p>
+  </form>
+{% endblock left %}
+{% block right %}
+  {% if rolls %}
+    <h2>
+      Rolling {{ num_dice }}d{{ num_sides }} {{ "-" if modifier < 0 else "+" }} {{ modifier|abs }}
+    </h2>
+    <p><b>Total Roll with Modifier</b>: {{ rolls|sum + modifier }}</p>
+    {{ titled_list("Individual Rolls", rolls) }}
+    {% if num_sides in rolls %}
+      <p>Critical Success!</p>
+    {% endif %}
+    {% if 1 in rolls %}
+      <p>Critical Fail!</p>
+    {% endif %}
+  {% endif %}
+{% endblock right %}
