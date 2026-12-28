@@ -152,6 +152,18 @@ def test_invalid_characters_are_rejected(race, dnd_class, abilities, message) ->
         Character.create("Hero", race, dnd_class, abilities)
 
 
+@pytest.mark.parametrize("name", ["", "  \n"])
+def test_blank_names_are_rejected(name) -> None:
+    """Test that a character needs a name."""
+    with pytest.raises(ValueError, match="Name is required"):
+        Character.create(name, "Elf", "Wizard")
+
+
+def test_spaces_around_a_name_are_removed() -> None:
+    """Test the name that is stored."""
+    assert Character.create(" Hero ", "Elf", "Wizard").name == "Hero"
+
+
 @pytest.mark.parametrize(
     ("check_type", "check", "modifier"),
     [("stat", "Dexterity", 2), ("skill", "Arcana", 4), ("save", "Wisdom", 3), ("death", "", 0)],

@@ -1,6 +1,7 @@
 """Tests for the pages, through Flask's test client and a real database."""
 
 import re
+from html.parser import HTMLParser
 
 import pytest
 from flask.testing import FlaskClient
@@ -44,18 +45,38 @@ def visible_text(html) -> str:
 @pytest.mark.parametrize(
     ("modifier", "rolls", "expected"),
     [
-        ("1", [6, 5], "Rolling 2d6 + 1 Total Roll with Modifier 12 Individual Rolls 6 5 Critical Success!"),
-        ("-3", [1, 5], "Rolling 2d6 - 3 Total Roll with Modifier 3 Individual Rolls 1 5 Critical Fail!"),
-        ("", [2, 5], "Rolling 2d6 + 0 Total Roll with Modifier 7 Individual Rolls 2 5"),
+        ("1", [20, 5], "Rolling 2d20 + 1 Total Roll with Modifier 26 Individual Rolls 20 5 Critical Success!"),
+        ("-3", [1, 5], "Rolling 2d20 - 3 Total Roll with Modifier 3 Individual Rolls 1 5 Critical Fail!"),
+        ("", [2, 5], "Rolling 2d20 + 0 Total Roll with Modifier 7 Individual Rolls 2 5"),
     ],
 )
 def test_roll_shows_the_result(client, monkeypatch, modifier, rolls, expected) -> None:
     """Test the total, each die and the critical messages."""
     monkeypatch.setattr(
-        "dnd.routes.roll_dice", lambda num_dice, num_sides: rolls if (num_dice, num_sides) == (2, 6) else []
+        "dnd.routes.roll_dice", lambda num_dice, num_sides: rolls if (num_dice, num_sides) == (2, 20) else []
     )
-    page = client.get(f"/roll?submit=submit&num_sides=6&num_dice=2&modifier={modifier}")
+    page = client.get(f"/roll?submit=submit&num_sides=20&num_dice=2&modifier={modifier}")
     assert visible_text(page.text) == expected
+
+
+def test_only_a_d20_can_be_critical(client, monkeypatch) -> None:
+    """Test the highest and lowest roll of another die."""
+    monkeypatch.setattr("dnd.routes.roll_dice", lambda *_: [1, 6])
+    assert "Critical" not in client.get("/roll?submit=submit&num_sides=6&num_dice=2").text
+
+
+@pytest.mark.parametrize(
+    ("path", "selected"),
+    [
+        ("/roll", "6"),
+        ("/roll?submit=submit&num_sides=20", "20"),
+        ("/races?submit=submit&race=Gnome", "Gnome"),
+        ("/classes?submit=submit&character_class=Monk", "Monk"),
+    ],
+)
+def test_forms_keep_the_choice(client, path, selected) -> None:
+    """Test that the dropdown still shows what was submitted."""
+    assert re.findall(r'<option value="([^"]*)"\s+selected', client.get(path).text) == [selected]
 
 
 @pytest.mark.parametrize("num_sides", [4, 6, 8, 10, 12, 20, 100])
@@ -148,14 +169,13 @@ def test_sheet_sections(client) -> None:
     text = [" ".join(re.sub(r"<[^>]*>", " ", part).split()) for part in page.split("<summary>")[2:]]
     stats = "Stats Charisma 10 (+0) Constitution 10 (+0) Dexterity 12 (+1) Intelligence 11 (+0) Strength 10 (+0) Wisdom 10 (+0)"
     hp = load_character(1).hp
-    assert text[0] == f"Basic Info Race Elf Class Ranger {stats}"
-    assert text[1].startswith(
+    assert text[0].startswith(
         f"All Details Name Legolas Race Elf Class Ranger Level 1 HP {hp} AC 11 Initiative 1 Proficiency Bonus 2 "
     )
-    assert "Trance Proficiencies Animal Handling" in text[1]
-    assert f"{stats} Skills Acrobatics +1 " in text[1]
-    assert text[2] == "Character ID 1"
-    assert text[3].startswith("Roll Check Stat Check")
+    assert "Trance Proficiencies Animal Handling" in text[0]
+    assert f"{stats} Skills Acrobatics +1 " in text[0]
+    assert text[1] == "Character ID 1"
+    assert text[2].startswith("Roll Check Stat Check")
 
 
 @pytest.mark.parametrize(
@@ -195,6 +215,7 @@ def test_create_with_rolled_stats(client) -> None:
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
+        ({"name": "  "}, "Name is required"),
         ({"race": "Orc"}, "Unknown race: Orc"),
         ({"character_class": ""}, "Unknown class: "),
         ({"Wisdom": ""}, "Wisdom must be a whole number."),
@@ -210,11 +231,42 @@ def test_create_rejects_bad_input(client, changes, message) -> None:
     assert list_characters() == []
 
 
+class FieldParser(HTMLParser):
+    """Collect the attributes of every form field, and what each label points to."""
+
+    def __init__(self, page: str) -> None:
+        """Read the page."""
+        super().__init__()
+        self.fields: dict[str, dict[str, str | None]] = {}
+        self.label_targets: list[str] = []
+        self.ids: list[str] = []
+        self.feed(page)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Store one tag."""
+        values = dict(attrs)
+        if values.get("id"):
+            self.ids.append(values["id"])
+        if tag in {"input", "select", "textarea"} and values.get("name"):
+            self.fields[values["name"]] = values
+        if tag == "label" and values.get("for"):
+            self.label_targets.append(values["for"])
+
+
+def test_every_sheet_label_has_a_field(client) -> None:
+    """Test that clicking a label can focus its field."""
+    client.post("/characters", data=MANUAL_ELF)
+    page = FieldParser(client.get("/characters/1").text)
+    assert page.label_targets
+    assert set(page.label_targets) <= set(page.ids)
+    assert len(page.ids) == len(set(page.ids))
+
+
 def test_sheet_values(client) -> None:
     """Test the calculated values for a level 1 Elf Ranger with all 10s."""
     client.post("/characters", data=MANUAL_ELF)
     page = client.get("/characters/1").text
-    fields = dict(re.findall(r'<input name="([^"]*)"\s+value="([^"]*)"', page))
+    fields = FieldParser(page).fields
     expected = {
         "charname": "Legolas",
         "classlevel": "Ranger 1",
@@ -230,9 +282,9 @@ def test_sheet_values(client) -> None:
         "maxhp": str(load_character(1).hp),
         "totalhd": "1d10",
     }
-    assert {name: fields[name] for name in expected} == expected
+    assert {name: fields[name]["value"] for name in expected} == expected
     assert "- Common\n- Elvish</textarea>" in page
-    checked = set(re.findall(r'<input name="([^"]*)"\s+type="checkbox"\s+checked', page))
+    checked = {name for name, attributes in fields.items() if "checked" in attributes}
     assert {"Strength-save-prof", "Dexterity-save-prof", "Stealth-prof"} <= checked
     assert "Arcana-prof" not in checked
 

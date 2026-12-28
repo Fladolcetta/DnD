@@ -13,34 +13,35 @@
         <header>
           <section class="charname">
             <label for="charname">Character Name</label>
-            <input name="charname" value="{{ character.name }}" />
+            <input id="charname" name="charname" value="{{ character.name }}" />
           </section>
           <section class="misc">
             <ul>
               <li>
                 <label for="classlevel">Class & Level</label>
-                <input name="classlevel"
+                <input id="classlevel"
+                       name="classlevel"
                        value="{{ character.dnd_class }} {{ character.level }}" />
               </li>
               <li>
                 <label for="background">Background</label>
-                <input name="background" value="" />
+                <input id="background" name="background" value="" />
               </li>
               <li>
                 <label for="playername">Player Name</label>
-                <input name="playername" value="" />
+                <input id="playername" name="playername" value="" />
               </li>
               <li>
                 <label for="race">Race</label>
-                <input name="race" value="{{ character.race }}" />
+                <input id="race" name="race" value="{{ character.race }}" />
               </li>
               <li>
                 <label for="alignment">Alignment</label>
-                <input name="alignment" value="" />
+                <input id="alignment" name="alignment" value="" />
               </li>
               <li>
                 <label for="experiencepoints">Experience Points</label>
-                <input name="experiencepoints" value="" />
+                <input id="experiencepoints" name="experiencepoints" value="" />
               </li>
             </ul>
           </section>
@@ -54,7 +55,10 @@
                     <li>
                       <div class="score">
                         <label for="{{ ability }}score">{{ ability }}</label>
-                        <input name="{{ ability }}score" value="{{ score }}" class="stat" />
+                        <input id="{{ ability }}score"
+                               name="{{ ability }}score"
+                               value="{{ score }}"
+                               class="stat" />
                       </div>
                       <div class="modifier">
                         <input name="{{ ability }}mod"
@@ -70,20 +74,23 @@
                   <div class="label-container">
                     <label for="inspiration">Inspiration</label>
                   </div>
-                  <input name="inspiration" type="checkbox" />
+                  <input id="inspiration" name="inspiration" type="checkbox" />
                 </div>
                 <div class="proficiencybonus box">
                   <div class="label-container">
                     <label for="proficiencybonus">Proficiency Bonus</label>
                   </div>
-                  <input name="proficiencybonus" value="{{ character.proficiency_bonus }}" />
+                  <input id="proficiencybonus"
+                         name="proficiencybonus"
+                         value="{{ character.proficiency_bonus }}" />
                 </div>
                 <div class="saves list-section box">
                   <ul>
                     {% for ability, modifier in character.saving_throws.items() %}
                       <li>
                         <label for="{{ ability }}-save">{{ ability }}</label>
-                        <input name="{{ ability }}-save"
+                        <input id="{{ ability }}-save"
+                               name="{{ ability }}-save"
                                value="{{ "%+d"|format(modifier) }}"
                                type="text" />
                         <input name="{{ ability }}-save-prof"
@@ -100,7 +107,10 @@
                       {% set field = skill|replace(" ", "") %}
                       <li>
                         <label for="{{ field }}">{{ skill }} <span class="skill">({{ skill_abilities[skill][:3] }})</span></label>
-                        <input name="{{ field }}" value="{{ "%+d"|format(modifier) }}" type="text" />
+                        <input id="{{ field }}"
+                               name="{{ field }}"
+                               value="{{ "%+d"|format(modifier) }}"
+                               type="text" />
                         <input name="{{ field }}-prof"
                                type="checkbox"
                                {% if skill in character.skill_proficiencies %}checked{% endif %} />
@@ -115,11 +125,13 @@
               <div class="label-container">
                 <label for="passiveperception">Passive Wisdom (Perception)</label>
               </div>
-              <input name="passiveperception" value="{{ character.passive_perception }}" />
+              <input id="passiveperception"
+                     name="passiveperception"
+                     value="{{ character.passive_perception }}" />
             </div>
             <div class="otherprofs box textblock">
               <label for="otherprofs">Other Proficiencies and Languages</label>
-              <textarea name="otherprofs">{{ "- " ~ character.languages|join("\n- ") }}</textarea>
+              <textarea id="otherprofs" name="otherprofs">{{ "- " ~ character.languages|join("\n- ") }}</textarea>
             </div>
           </section>
           <section>
@@ -127,46 +139,58 @@
               <div class="armorclass">
                 <div>
                   <label for="ac">Armor Class</label>
-                  <input name="ac" value="{{ character.ac }}" type="text" />
+                  <input id="ac" name="ac" value="{{ character.ac }}" type="text" />
                 </div>
               </div>
               <div class="initiative">
                 <div>
                   <label for="initiative">Initiative</label>
-                  <input name="initiative" value="{{ character.initiative }}" type="text" />
+                  <input id="initiative"
+                         name="initiative"
+                         value="{{ character.initiative }}"
+                         type="text" />
                 </div>
               </div>
               <div class="speed">
                 <div>
                   <label for="speed">Speed</label>
-                  <input name="speed" value="{{ character.speed }}" type="text" />
+                  <input id="speed" name="speed" value="{{ character.speed }}" type="text" />
                 </div>
               </div>
               <div class="hp">
                 <div class="regular">
                   <div class="max">
                     <label for="maxhp">Hit Point Maximum</label>
-                    <input name="maxhp" value="{{ character.hp }}" type="text" />
+                    <input id="maxhp" name="maxhp" value="{{ character.hp }}" type="text" />
                   </div>
                   <div class="current">
                     <label for="currenthp">Current Hit Points</label>
-                    <input name="currenthp" value="{{ character.hp }}" type="text" />
+                    <input id="currenthp"
+                           name="currenthp"
+                           value="{{ character.hp }}"
+                           type="text" />
                   </div>
                 </div>
                 <div class="temporary">
                   <label for="temphp">Temporary Hit Points</label>
-                  <input name="temphp" value="0" type="text" />
+                  <input id="temphp" name="temphp" value="0" type="text" />
                 </div>
               </div>
               <div class="hitdice">
                 <div>
                   <div class="total">
                     <label for="totalhd">Total</label>
-                    <input name="totalhd" value="{{ character.hit_die }}" type="text" />
+                    <input id="totalhd"
+                           name="totalhd"
+                           value="{{ character.hit_die }}"
+                           type="text" />
                   </div>
                   <div class="remaining">
                     <label for="remaininghd">Hit Dice</label>
-                    <input name="remaininghd" value="{{ character.level }}" type="text" />
+                    <input id="remaininghd"
+                           name="remaininghd"
+                           value="{{ character.level }}"
+                           type="text" />
                   </div>
                 </div>
               </div>
@@ -232,7 +256,7 @@
                     {% for coin in ("cp", "sp", "ep", "gp", "pp") %}
                       <li>
                         <label for="{{ coin }}">{{ coin }}</label>
-                        <input name="{{ coin }}" value="" />
+                        <input id="{{ coin }}" name="{{ coin }}" value="" />
                       </li>
                     {% endfor %}
                   </ul>
@@ -246,26 +270,19 @@
               {% for field in ("personality", "ideals", "bonds", "flaws") %}
                 <div class="{{ field }}">
                   <label for="{{ field }}">{{ field|capitalize }}</label>
-                  <textarea name="{{ field }}"> </textarea>
+                  <textarea id="{{ field }}" name="{{ field }}"> </textarea>
                 </div>
               {% endfor %}
             </section>
             <section class="features">
               <div>
                 <label for="features">Features & Traits</label>
-                <textarea name="features">{{ "- " ~ character.traits|join("\n- ") }}</textarea>
+                <textarea id="features" name="features">{{ "- " ~ character.traits|join("\n- ") }}</textarea>
               </div>
             </section>
           </section>
         </main>
       </form>
-    </details>
-    <details class="panel">
-      <summary>Basic Info</summary>
-      <div class="ui">
-        {{ facts([("Race", character.race), ("Class", character.dnd_class)]) }}
-        {{ stat_chips(character) }}
-      </div>
     </details>
     <details class="panel">
       <summary>All Details</summary>

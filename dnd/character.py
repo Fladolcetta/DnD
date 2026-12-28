@@ -50,6 +50,10 @@ class Character:
         rng: random.Random = SYSTEM_RANDOM,
     ) -> Self:
         """Create a level 1 character, rolling HP and any abilities not given."""
+        name = name.strip()
+        if not name:
+            message = "Name is required"
+            raise ValueError(message)
         _require_known("race", race, RACES)
         _require_known("class", dnd_class, CLASSES)
         if base_abilities is None:

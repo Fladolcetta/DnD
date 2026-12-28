@@ -13,6 +13,11 @@ RUN uv sync --locked --no-dev --no-cache
 
 COPY dnd/ /dnd/dnd/
 
+# A new volume mounted at /data copies this folder's owner
+RUN useradd --uid 1000 dnd && install --directory --owner 1000 /data
+ENV DND_DATABASE=/data/dnd.sqlite3
+USER 1000
+
 EXPOSE 5000
 
-CMD ["gunicorn", "dnd.app:create_app()", "-b", "0.0.0.0:5000", "-w", "4", "--reload"]
+CMD ["gunicorn", "dnd.app:create_app()", "-b", "0.0.0.0:5000", "-w", "4"]
