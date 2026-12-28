@@ -7,7 +7,7 @@ from flask import abort, render_template
 from dnd.character import Character
 from dnd.rules import CLASSES, RACES, Ability
 from dnd.sheet_generator import SheetGenerator
-from dnd.storage import list_characters, load_character, save_character
+from dnd.storage import load_character, save_character
 from dnd.text_printer import TextPrinter
 
 
@@ -16,28 +16,6 @@ class PageLoader:
 
     def __init__(self) -> None:
         """Initialize the page loader."""
-
-    def load_left_right_page(
-        self,
-        left_content: str = "",
-        right_content: str = "",
-        subtitle: str = "",
-    ) -> str:
-        """Load the page."""
-        other_styles = self.build_styles_string(
-            ["container", "left_and_right", "inputs"],
-        )
-        content = render_template(
-            "left_right_split_body.html",
-            left_content=left_content,
-            right_content=right_content,
-        )
-        return render_template(
-            "base.html",
-            subtitle=subtitle,
-            content=content,
-            other_styles=other_styles,
-        )
 
     def load_left_only_page(
         self,
@@ -86,70 +64,6 @@ class PageLoader:
             other_styles=other_styles,
             other_scripts=other_scripts,
         )
-
-    def load_roll(self, args: dict) -> str:
-        """Load the roll page."""
-        text_printer = TextPrinter()
-        num_sides = int(args.get("num_sides") or 6)
-        num_dice = int(args.get("num_dice") or 1)
-        modifier = int(args.get("modifier") or 0)
-        left_content = render_template(
-            "roll.html",
-            num_sides=num_sides,
-            num_dice=num_dice,
-            modifier=modifier,
-        )
-        right_content = text_printer.print_roll(num_dice, num_sides, modifier)
-        submit = args.get("submit")
-        return self.left_right_dance(submit, left_content, right_content, "Dice Roller")
-
-    def load_races(self, args: dict) -> str:
-        """Load the races page."""
-        text_printer = TextPrinter()
-        race_list = list(RACES)
-        race = args.get("race") or "Human"
-        left_content = render_template("race.html", race_list=race_list)
-        right_content = text_printer.print_race_info(race)
-        submit = args.get("submit")
-        return self.left_right_dance(submit, left_content, right_content, "Race Info")
-
-    def load_classes(self, args: dict) -> str:
-        """Load the classes page."""
-        text_printer = TextPrinter()
-        class_list = list(CLASSES)
-        character_class = args.get("character_class") or "Barbarian"
-        left_content = render_template("class.html", class_list=class_list)
-        right_content = text_printer.print_class_info(character_class)
-        submit = args.get("submit")
-        return self.left_right_dance(submit, left_content, right_content, "Class Info")
-
-    def load_table(self) -> str:
-        """Load the table page."""
-        left_content = render_template("character_table.html", char_list=list_characters())
-        content = render_template("left_only_body.html", left_content=left_content)
-        other_styles = self.build_styles_string(["container", "table"])
-        other_scripts = ""
-        return render_template(
-            "base.html",
-            subtitle="Character Table",
-            content=content,
-            other_styles=other_styles,
-            other_scripts=other_scripts,
-        )
-
-    def left_right_dance(
-        self,
-        submit: str | None,
-        left_content: str,
-        right_content: str,
-        subtitle: str,
-    ) -> str:
-        """Load the left right page."""
-        if submit is not None and "submit" in submit:
-            pass
-        else:
-            right_content = ""
-        return self.load_left_right_page(left_content, right_content, subtitle)
 
     def load_create_character(self, args: dict) -> str:
         """Load the sheet page."""

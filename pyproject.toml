@@ -37,13 +37,12 @@ ignore = [
 "tests/*" = ["ANN001", "PLR2004", "S101", "S311"]
 
 [tool.mypy]
-files = ["main.py", "dnd"]
+files = ["dnd"]
 strict = true
 
 # Modules the rewrite replaces; remove each entry with its module
 [[tool.mypy.overrides]]
 module = [
-    "main",
     "dnd.page_loader",
     "dnd.sheet_generator",
     "dnd.text_printer",
@@ -52,6 +51,8 @@ ignore_errors = true
 
 [tool.djlint]
 profile = "jinja"
+indent = 2
+max_line_length = 120
 # Off until the template rewrite: nested buttons, url_for and brace spacing
 ignore = "H054,J004,J018,T001"
 

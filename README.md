@@ -51,9 +51,9 @@ To run the app in Docker instead, type `make docker-up`, and `make docker-down` 
 - Linting
   - Ruff: Python linting and formatting
   - mypy: Python type checking
-  - djLint: HTML template linting
+  - djLint: HTML template linting and formatting
   - ESLint: JavaScript linting
-  - Prettier: Formatting for everything except Python
+  - Prettier: Formatting for everything except Python and HTML templates
   - write-good: Markdown linting
   - hadolint: Dockerfile linting
 

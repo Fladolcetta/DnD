@@ -1,0 +1,33 @@
+{% extends "split_page.html" %}
+{% from "macros.html" import titled_list %}
+{% block title %}Race Info{% endblock title %}
+{% block left %}
+  <form>
+    <p>
+      <label for="race">Race:</label>
+      <br />
+      <select id="race" name="race">
+        {% for name in races %}
+          <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <p>
+      <label for="submit">Show Race:</label>
+      <br />
+      <input type="submit" id="submit" name="submit" value="submit" />
+    </p>
+  </form>
+{% endblock left %}
+{% block right %}
+  {% if race %}
+    <h2>{{ race.name }}</h2>
+    <p><b>Stats:</b></p>
+    {% for ability, bonus in race.ability_bonuses|dictsort %}
+      <p>- {{ ability }}: {{ "%+d"|format(bonus) }}</p>
+    {% endfor %}
+    {{ titled_list("Traits", race.traits) }}
+    {{ titled_list("Languages", race.languages) }}
+    <p><b>Speed</b>: {{ race.speed }}</p>
+  {% endif %}
+{% endblock right %}

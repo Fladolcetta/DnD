@@ -2,5 +2,5 @@ var current = location.pathname;
 if (current == "/load_character") {
   current = "/character_sheet";
 }
-var element = document.getElementById(current);
-element.classList.add("active");
+// Error pages have no matching link
+document.getElementById(current)?.classList.add("active");
