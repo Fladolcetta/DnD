@@ -4,15 +4,20 @@ A fun little project to experiment with different technologies to learn web deve
 
 ## Setup
 
-1.  Open you mac laptop.
-2.  Pull this repo.
-3.  Open a terminal in the repo directory.
-4.  Type `make setup`
-5.  (If wanting to edit code)
-    - Open another terminal in the repo directory.
-    - Type `make mount`
-6.  Open another terminal in the repo directory.
-7.  Type `make up`
+You need [Homebrew](https://brew.sh) and Docker.
+
+1.  Pull this repo.
+2.  Open a terminal in the repo directory.
+3.  Type `make setup`
+4.  Type `make up`
+5.  Open <http://localhost:8080>
+
+Code changes reload while the app runs. Type `make down` to stop it.
+
+## Checks
+
+- `make -j test`: run the linters and tests
+- `make format`: fix formatting
 
 ## Features
 
@@ -21,36 +26,32 @@ A fun little project to experiment with different technologies to learn web deve
 - Race Details
 - Class Details
 
-## Code Documentation
-
-[Generated Documentation](./docs/code.md)
-
 ## Dependencies
 
 - Languages
-  - python: Backend
-  - html: Templates
+  - Python: Backend
+  - HTML: Templates
   - CSS: Style formatting
-  - Javascript: Browser interactions
+  - JavaScript: Browser interactions
 - Development Tools
-  - Docker: Containerization Technology
-  - Docker Desktop: Containerization Visualization
-  - pydoc-markdown: Document generation
-  - minikube: Local instance of Kubernetes
-  - mysql: Database Storage of character info
-  - Github Actions: For testing in PRs
-- Python Plugins
+  - Docker: Runs the app and database
+  - uv: Python versions and packages
+  - npm: Packages for the JavaScript linters
+  - MySQL: Database storage of character info
+  - GitHub Actions: For testing in PRs
+- Python Packages
   - Flask: Python micro web framework
-  - gunicorn: Python Web Server Gateway Interface HTTP server
-  - pytest: Unit Testing tool
-  - pytest-cov: Code Coverage Tool
+  - gunicorn: Python web server
+  - pytest: Unit testing tool
+  - pytest-cov: Code coverage tool
 - Linting
-  - pylint: Python linting
-  - djlint: HTML Template linting
-  - Flake8: Python Style linting
+  - Ruff: Python linting and formatting
+  - mypy: Python type checking
+  - djLint: HTML template linting
+  - ESLint: JavaScript linting
+  - Prettier: Formatting for everything except Python
   - write-good: Markdown linting
   - hadolint: Dockerfile linting
-  - kube-linter: Kubernetes yaml file linting
 
 ## Acknowledgements
 
@@ -66,5 +67,3 @@ A fun little project to experiment with different technologies to learn web deve
   - Dice with icons
   - Table page
   - Roll Check
-- Bugs
-  - Fix killed DBs in Kubernetes mode

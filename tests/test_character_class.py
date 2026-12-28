@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.character_class import CharacterClass
+from dnd.character_class import CharacterClass
 
 
 def test_character_class_initialization() -> None:

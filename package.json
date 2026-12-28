@@ -1,0 +1,11 @@
+{
+  "name": "dnd",
+  "private": true,
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "write-good": "1.0.8"
+  }
+}

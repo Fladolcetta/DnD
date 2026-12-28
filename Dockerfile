@@ -1,20 +1,21 @@
-# Use the official Python 3.12.7 slim image as the base image
-FROM python:3.12.7-slim
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
-# Set the working directory within the container
+FROM python:3.13-slim
+
 WORKDIR /dnd
 
-# Copy the necessary files and directories into the container
-COPY src/ /dnd/src/
+# Keep the environment outside /dnd, which Compose mounts over
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv PATH="/opt/venv/bin:$PATH"
+
+COPY --from=uv /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock .python-version /dnd/
+RUN uv sync --locked --no-dev --no-cache
+
+COPY dnd/ /dnd/dnd/
 COPY templates/ /dnd/templates/
 COPY static/ /dnd/static/
-COPY .env main.py requirements.txt  /dnd/
+COPY main.py /dnd/
 
-# Upgrade pip and install Python dependencies
-RUN pip3 install --no-cache-dir --upgrade --requirement requirements.txt
-
-# Expose port 5000 for the Flask application
 EXPOSE 5000
 
-# Define the command to run the Flask application using Gunicorn
 CMD ["gunicorn", "main:app", "-b", "0.0.0.0:5000", "-w", "4", "--reload"]

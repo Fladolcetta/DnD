@@ -2,7 +2,7 @@
 
 from flask import Flask, jsonify, redirect, request
 
-from src.page_loader import PageLoader
+from dnd.page_loader import PageLoader
 
 app = Flask(__name__)
 

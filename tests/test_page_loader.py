@@ -2,8 +2,8 @@
 
 from unittest.mock import Mock, call, patch
 
-from src.character import Character
-from src.page_loader import PageLoader
+from dnd.character import Character
+from dnd.page_loader import PageLoader
 
 
 def test_page_loader_initialization() -> None:
@@ -12,7 +12,7 @@ def test_page_loader_initialization() -> None:
     assert page_loader
 
 
-@patch("src.page_loader.render_template")
+@patch("dnd.page_loader.render_template")
 def test_load_left_right_page(mock_render_template) -> None:
     """Test the load_left_right_page method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -33,7 +33,7 @@ def test_load_left_right_page(mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.render_template")
+@patch("dnd.page_loader.render_template")
 def test_load_left_only_page(mock_render_template) -> None:
     """Test the load_left_only_page method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -55,9 +55,9 @@ def test_load_left_only_page(mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.TextPrinter")
-@patch("src.page_loader.SheetGenerator")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.TextPrinter")
+@patch("dnd.page_loader.SheetGenerator")
 def test_display_char(mock_sheet_generator, mock_text_printer, mock_render_template) -> None:
     """Test the display_char method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -92,8 +92,8 @@ def test_display_char(mock_sheet_generator, mock_text_printer, mock_render_templ
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.TextPrinter")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.TextPrinter")
 def test_load_roll(mock_text_printer, mock_render_template) -> None:
     """Test the load_roll method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -114,9 +114,9 @@ def test_load_roll(mock_text_printer, mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.TextPrinter")
-@patch("src.page_loader.Race")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.TextPrinter")
+@patch("dnd.page_loader.Race")
 def test_load_races(mock_race, mock_text_printer, mock_render_template) -> None:
     """Test the load_races method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -133,9 +133,9 @@ def test_load_races(mock_race, mock_text_printer, mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.TextPrinter")
-@patch("src.page_loader.CharacterClass")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.TextPrinter")
+@patch("dnd.page_loader.CharacterClass")
 def test_load_classes(mock_character_class, mock_text_printer, mock_render_template) -> None:
     """Test the load_classes method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -155,9 +155,9 @@ def test_load_classes(mock_character_class, mock_text_printer, mock_render_templ
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.PageLoader.build_styles_string")
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.DB")
+@patch("dnd.page_loader.PageLoader.build_styles_string")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.DB")
 def test_load_table(mock_db, mock_render_template, mock_build_styles_string) -> None:
     """Test the load_table method."""
     test_char_list = ["Hero", "Villain"]
@@ -180,7 +180,7 @@ def test_load_table(mock_db, mock_render_template, mock_build_styles_string) -> 
     mock_render_template.assert_has_calls(calls)
 
 
-@patch("src.page_loader.render_template")
+@patch("dnd.page_loader.render_template")
 def test_left_right_dance(mock_render_template) -> None:
     """Test the left_right_dance method."""
     mock_render_template.return_value = "<html>Mocked HTML</html>"
@@ -205,11 +205,11 @@ def test_left_right_dance(mock_render_template) -> None:
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.PageLoader.display_char")
-@patch("src.page_loader.render_template")
-@patch("src.page_loader.Race")
-@patch("src.page_loader.CharacterClass")
-@patch("src.page_loader.Character")
+@patch("dnd.page_loader.PageLoader.display_char")
+@patch("dnd.page_loader.render_template")
+@patch("dnd.page_loader.Race")
+@patch("dnd.page_loader.CharacterClass")
+@patch("dnd.page_loader.Character")
 def test_load_create_character(
     mock_character,
     mock_character_class,
@@ -298,7 +298,7 @@ def test_load_create_character(
     assert result == "<html>Mocked HTML</html>"
 
 
-@patch("src.page_loader.Character")
+@patch("dnd.page_loader.Character")
 def test_load_old_character(mock_character) -> None:
     """Test the load_old_character method."""
     char_id = 42
@@ -310,8 +310,8 @@ def test_load_old_character(mock_character) -> None:
     assert result == mock_test
 
 
-@patch("src.page_loader.PageLoader.display_char")
-@patch("src.page_loader.PageLoader.load_old_character")
+@patch("dnd.page_loader.PageLoader.display_char")
+@patch("dnd.page_loader.PageLoader.load_old_character")
 def test_load_old_character_sheet(mock_load_old_character, mock_display_char) -> None:
     """Test the load_old_character method."""
     test_args = {"char_id": "42"}
@@ -327,11 +327,17 @@ def test_build_script_string() -> None:
     """Test the build_script_string method."""
     page_loader = PageLoader()
     result = page_loader.build_script_string(["sheet", "roll"])
-    assert result == "        <script type='text/javascript' src='/static/sheet.js'></script>\n        <script type='text/javascript' src='/static/roll.js'></script>\n"
+    assert (
+        result
+        == "        <script type='text/javascript' src='/static/sheet.js'></script>\n        <script type='text/javascript' src='/static/roll.js'></script>\n"
+    )
 
 
 def test_build_styles_string() -> None:
     """Test the build_styles_string method."""
     page_loader = PageLoader()
     result = page_loader.build_styles_string(["sheet", "roll"])
-    assert result == "    <link rel='stylesheet' type='text/css' href='/static/sheet.css'>\n    <link rel='stylesheet' type='text/css' href='/static/roll.css'>\n"
+    assert (
+        result
+        == "    <link rel='stylesheet' type='text/css' href='/static/sheet.css'>\n    <link rel='stylesheet' type='text/css' href='/static/roll.css'>\n"
+    )

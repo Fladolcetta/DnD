@@ -23,11 +23,7 @@
             </li>
             <li>
               <label for="race">Race</label>
-              <input
-                name="race"
-                value="{{key_pairs.race}}"
-                value="{{key_pairs.race}}"
-              />
+              <input name="race" value="{{key_pairs.race}}" />
             </li>
             <li>
               <label for="alignment">Alignment</label>
@@ -536,8 +532,7 @@
           <div class="otherprofs box textblock">
             <label for="otherprofs">Other Proficiencies and Languages</label>
             <textarea name="otherprofs" value="">
-{{key_pairs.otherprofs}}</textarea
-            >
+{{key_pairs.otherprofs}}</textarea>
           </div>
         </section>
         <section>
@@ -780,7 +775,7 @@
       <option value="Stealth">Stealth</option>
       <option value="Survival">Survival</option>
     </select>
-    <button onclick="sendData()">Submit</button>
+    <button type="button" onclick="sendData()">Submit</button>
     <div id="roll_check"></div>
   </div>
 </div>
