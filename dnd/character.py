@@ -1,12 +1,14 @@
 """Characters: the facts to store, and everything calculated from them."""
 
-import random
-from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Self
+from typing import TYPE_CHECKING, Self
+lazy import random
 
 from dnd.dice import SYSTEM_RANDOM, roll_ability_score, roll_dice
 from dnd.rules import CLASSES, RACES, SKILL_ABILITIES, Ability, Skill
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Mapping
 
 MIN_BASE_ABILITY = 1
 MAX_BASE_ABILITY = 20

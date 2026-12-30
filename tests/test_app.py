@@ -5,7 +5,7 @@ import re
 from html.parser import HTMLParser
 
 import pytest
-from flask.testing import FlaskClient
+lazy from flask.testing import FlaskClient
 
 from dnd.app import create_app
 from dnd.rules import CLASSES, RACES, Ability

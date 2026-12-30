@@ -1,8 +1,8 @@
 """Dungeons and Dragons rules as data: abilities, skills, races and classes."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+lazy from collections.abc import Mapping
 
 
 class Ability(StrEnum):

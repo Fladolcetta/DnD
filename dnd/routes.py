@@ -1,7 +1,7 @@
 """The pages: read the request, then render a template."""
 
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, url_for
-from werkzeug.wrappers import Response as BaseResponse
+lazy from werkzeug.wrappers import Response as BaseResponse
 
 from dnd.character import MAX_BASE_ABILITY, MAX_LEVEL, MIN_BASE_ABILITY, Character, parse_name
 from dnd.dice import DIE_SIZES, MAX_DICE, roll_dice
