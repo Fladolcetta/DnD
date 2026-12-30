@@ -1,6 +1,6 @@
 """The parts of a character sheet that the player fills in."""
 
-from collections.abc import Mapping
+lazy from collections.abc import Mapping
 
 COINS = ("cp", "sp", "ep", "gp", "pp")
 DEATH_SAVE_FIELDS = tuple(f"death_{result}_{number}" for result in ("success", "failure") for number in (1, 2, 3))

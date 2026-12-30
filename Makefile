@@ -1,7 +1,7 @@
 # Fail when uv.lock is out of date instead of updating it
 export UV_LOCKED := 1
 
-HADOLINT_IMAGE := hadolint/hadolint:v2.18.0
+HADOLINT_IMAGE := hadolint/hadolint:v2.19.0
 
 SHEET_PDF_URL := https://media.wizards.com/2016/dnd/downloads/5E_CharacterSheet_Fillable.pdf
 

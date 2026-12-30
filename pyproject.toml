@@ -2,16 +2,16 @@
 name = "dnd"
 version = "0.1.0"
 description = "Dungeons and Dragons character helper"
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 dependencies = [
-    "Flask==3.0.3",
-    "gunicorn==23.0.0",
+    "Flask==3.1.3",
+    "gunicorn==27.0.1",
     "pypdf==7.4.2",
 ]
 
 [dependency-groups]
 dev = [
-    "djlint==1.54.22",
+    "djlint==1.55.2",
     "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",

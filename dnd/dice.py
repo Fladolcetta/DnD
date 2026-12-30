@@ -1,7 +1,7 @@
 """Dice rolls."""
 
-import random
 import secrets
+lazy import random
 
 SYSTEM_RANDOM = secrets.SystemRandom()
 

@@ -6,8 +6,8 @@ from pathlib import Path
 from pypdf import PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
-from dnd.character import Character
 from dnd.rules import Ability, Skill
+lazy from dnd.character import Character
 
 SHEET_PDF = Path(__file__).parent.parent / "instance" / "5E_CharacterSheet_Fillable.pdf"
 

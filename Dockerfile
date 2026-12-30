@@ -1,6 +1,6 @@
-FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 WORKDIR /dnd
 
@@ -20,4 +20,4 @@ USER 1000
 
 EXPOSE 5000
 
-CMD ["gunicorn", "dnd.app:create_app()", "-b", "0.0.0.0:5000", "-w", "4"]
+CMD ["gunicorn", "dnd.app:create_app()", "-b", "0.0.0.0:5000", "-w", "4", "--no-control-socket"]

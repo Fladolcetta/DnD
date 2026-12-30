@@ -3,13 +3,16 @@
 import json
 import os
 import sqlite3
-from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from dnd.character import Character
 from dnd.rules import Ability, Skill
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 # Applied in order. Never edit one that has been merged: add another file instead.
 MIGRATIONS = [path.read_text() for path in sorted((Path(__file__).parent / "migrations").glob("*.sql"))]
